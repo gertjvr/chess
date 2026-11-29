@@ -65,7 +65,7 @@ function describe(view: PublicGameView, chess: Chess): { title: string; detail?:
 
 export function GamePage({ id }: { id: string }) {
   const token = useMemo(() => tokenFor(id), [id])
-  const { view, connection, error, errorSeq, send } = useGame(id, token)
+  const { view, connection, error, pending, send, move } = useGame(id, token)
 
   if (connection === 'missing' || !view) {
     return (
@@ -83,7 +83,7 @@ export function GamePage({ id }: { id: string }) {
 
   return (
     <Shell connection={connection}>
-      <Game view={view} send={send} error={error} errorSeq={errorSeq} connection={connection} />
+      <Game view={view} send={send} move={move} error={error} pending={pending} connection={connection} />
     </Shell>
   )
 }
@@ -91,29 +91,27 @@ export function GamePage({ id }: { id: string }) {
 type GameProps = {
   view: PublicGameView
   send: ReturnType<typeof useGame>['send']
+  move: ReturnType<typeof useGame>['move']
   error: ErrorCode | null
-  errorSeq: number
+  pending: ReturnType<typeof useGame>['pending']
   connection: Connection
 }
 
-function Game({ view, send, error, errorSeq, connection }: GameProps) {
+function Game({ view, send, move, error, pending, connection }: GameProps) {
   const chess = useMemo(() => loadPosition(view.pgn), [view.pgn])
-  const [pending, setPending] = useState<{ basePgn: string; errorSeq: number; fen: string } | null>(null)
-  // A pending move is shown until the server answers: a new PGN supersedes it, an error rejects it.
-  const showPending = pending?.basePgn === view.pgn && pending.errorSeq === errorSeq
   const you = view.you
   const orientation: Color = you === 'b' ? 'b' : 'w'
   const interactive =
-    you !== 'spectator' && view.status.kind === 'active' && chess.turn() === you && !showPending && connection === 'open'
+    you !== 'spectator' && view.status.kind === 'active' && chess.turn() === you && !pending && connection === 'open'
 
-  function move(input: MoveInput) {
+  function tryMove(input: MoveInput) {
     const preview = new Chess(chess.fen())
     try {
       preview.move(input)
     } catch {
       return
     }
-    if (send({ type: 'move', ...input })) setPending({ basePgn: view.pgn, errorSeq, fen: preview.fen() })
+    move(input, preview.fen())
   }
 
   const status = describe(view, chess)
@@ -126,11 +124,11 @@ function Game({ view, send, error, errorSeq, connection }: GameProps) {
         <PlayerStrip view={view} color={opponent(orientation)} />
         <GameBoard
           position={chess}
-          displayFen={showPending ? pending.fen : chess.fen()}
+          displayFen={pending?.fen ?? chess.fen()}
           orientation={orientation}
           playerColor={you}
           interactive={interactive}
-          onMove={move}
+          onMove={tryMove}
         />
         <PlayerStrip view={view} color={orientation} />
       </div>
