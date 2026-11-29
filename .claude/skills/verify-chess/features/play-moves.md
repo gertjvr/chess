@@ -1,0 +1,33 @@
+# Play moves
+
+On their turn a player selects a piece, sees legal targets, and moves. The opponent sees the move, the move list updates, and the game ends with a result when it is checkmate or a draw.
+
+## Sub-features
+
+- `move-click` moves by clicking the source square, then the target.
+- `move-drag` moves by dragging a piece.
+- `move-dots` shows legal-move dots for the selected piece.
+- `move-promotion` opens a picker when a pawn reaches the last rank.
+- `move-checkmate` ends the game with `You won` and `You lost`.
+- `move-list` shows SAN moves in the `Moves` card.
+
+## How to get to it (user POV)
+
+- On the game page during your turn, click a piece, then a highlighted square.
+- Drag a piece onto a target square.
+
+## Driving it with drive.ts
+
+Preconditions:
+
+- `doctor.sh` prints `ok`. Each journey seats two players itself.
+
+- **Checkmate.** Run `drive.ts fools-mate`. It plays `f2f3 e7e5 g2g4 d8h4` by clicks, waiting for `Your move` before each. Black shows `You won`, White shows `You lost`, and White's move list contains `Qh4#`. Evidence `white-lost.png` and `black-won.png`.
+- **Promotion.** Run `drive.ts promotion`. It plays `h4 g5 hxg5 h6 gxh6 Bg7 hxg7 Nf6`, then `g7h8`. The `Choose promotion piece` dialog appears, the driver chooses `Promote to knight`, and Black's move list shows `gxh8=N`. Evidence `promotion-picker.png` and `black-sees-knight-promotion.png`.
+- **Dots.** Covered by `invite-join`.
+
+## Gotchas
+
+- `move-drag` has no journey. Click-to-move does not prove drag. Report it unverified.
+- Draws (stalemate, threefold, insufficient, fifty-move) have no UI journey. The rules are covered by `src/shared/game.test.ts`, which is not a UI proof.
+- After a move the mover's board updates at once, before the server confirms. Prove the move on the opponent's page.
