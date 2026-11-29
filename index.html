@@ -7,7 +7,6 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <title>Chess</title>
     <script>
-      // Applies the saved color mode before first paint so dark mode never flashes light. Mirrors src/lib/color-mode.ts.
       try {
         var mode = JSON.parse(localStorage.getItem('chess:preferences') || '{}').colorMode
         var dark = mode === 'dark' || (mode !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
