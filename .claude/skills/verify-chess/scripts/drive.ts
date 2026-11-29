@@ -113,6 +113,30 @@ const journeys: Record<string, Journey> = {
     await ctx.step(players.white, 'white-back-home')
   },
 
+  async rematch(ctx) {
+    const players = await startGame(ctx)
+    await playLine(ctx, players, ['f2f3', 'e7e5', 'g2g4'])
+    await title(players.black, 'Your move')
+    await players.black.locator('[data-square="d8"]').click()
+    await players.black.locator('[data-square="h4"]').click()
+    await title(players.black, 'You won')
+    const finished = players.black.url()
+    await players.black.getByRole('dialog', { name: 'Game over' }).getByRole('button', { name: 'Rematch' }).click()
+    await players.black.waitForURL((url) => url.href !== finished)
+    await title(players.black, 'Your move')
+    await ctx.step(players.black, 'winner-starts-rematch-as-white')
+    const overlay = players.white.getByRole('dialog', { name: 'Game over' })
+    await overlay.getByText('Your opponent wants a rematch.').waitFor()
+    await ctx.step(players.white, 'loser-sees-rematch-offer')
+    await overlay.getByRole('button', { name: 'Play rematch' }).click()
+    await players.white.waitForURL(players.black.url())
+    await title(players.white, 'Their move')
+    await players.black.getByText('Online').waitFor()
+    await play(players.black, 'e2', 'e4')
+    await players.white.getByText('Pawn e2 to e4').waitFor()
+    await ctx.step(players.white, 'loser-plays-black-in-rematch')
+  },
+
   async promotion(ctx) {
     const players = await startGame(ctx)
     await playLine(ctx, players, ['h2h4', 'g7g5', 'h4g5', 'h7h6', 'g5h6', 'f8g7', 'h6g7', 'g8f6'])

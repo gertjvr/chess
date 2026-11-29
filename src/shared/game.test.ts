@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { applyMove, colorOf, createGame, joinGame, resign, type GameRecord, type MoveInput } from './game'
+import {
+  applyMove,
+  colorOf,
+  createGame,
+  createRematch,
+  joinGame,
+  planRematch,
+  resign,
+  type GameRecord,
+  type MoveInput,
+} from './game'
 
 const WHITE = 'token-white'
 const BLACK = 'token-black'
@@ -135,5 +145,23 @@ describe('resign', () => {
     const over = unwrap(resign(activeGame(), WHITE))
     expect(resign(over, BLACK)).toEqual({ ok: false, error: 'game-over' })
     expect(applyMove(over, WHITE, { from: 'e2', to: 'e4' })).toEqual({ ok: false, error: 'game-over' })
+  })
+})
+
+describe('rematch', () => {
+  it('seats both players in a fresh active game with colors swapped', () => {
+    const plan = planRematch(play(activeGame(), FOOLS_MATE), WHITE)
+    if (!plan.ok) throw new Error(plan.error)
+    expect(plan.by).toBe('w')
+    const next = createRematch('g2', plan.seats, 2000)
+    expect(next).toMatchObject({ id: 'g2', createdAt: 2000, status: { kind: 'active' } })
+    expect(next.rematch).toBeUndefined()
+    expect(colorOf(next, WHITE)).toBe('b')
+    expect(colorOf(next, BLACK)).toBe('w')
+  })
+
+  it('refuses before the game is over and for spectators', () => {
+    expect(planRematch(activeGame(), WHITE)).toEqual({ ok: false, error: 'not-finished' })
+    expect(planRematch(play(activeGame(), FOOLS_MATE), STRANGER)).toEqual({ ok: false, error: 'not-a-player' })
   })
 })

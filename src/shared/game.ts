@@ -15,7 +15,10 @@ export type GameRecord = {
   pgn: string
   seats: Record<Color, Seat | null>
   status: GameStatus
+  rematch?: Rematch
 }
+
+export type Rematch = { id: string; by: Color }
 
 export type Promotion = 'q' | 'r' | 'b' | 'n'
 export type MoveInput = { from: Square; to: Square; promotion?: Promotion }
@@ -26,6 +29,7 @@ export type Result<E extends string = never> =
 
 export type PlayError = 'not-a-player' | 'not-started' | 'game-over'
 export type MoveError = PlayError | 'not-your-turn' | 'illegal-move'
+export type RematchError = 'not-a-player' | 'not-finished'
 
 export const COLORS: readonly Color[] = ['w', 'b']
 
@@ -96,4 +100,19 @@ export function resign(record: GameRecord, token: string): Result<PlayError> {
   if (!playable.ok) return playable
   const status = deriveStatus({ seats: record.seats, chess: loadPosition(record.pgn), resigned: playable.color })
   return { ok: true, record: { ...record, status } }
+}
+
+export function planRematch(
+  record: GameRecord,
+  token: string,
+): { ok: true; by: Color; seats: GameRecord['seats'] } | { ok: false; error: RematchError } {
+  const by = colorOf(record, token)
+  if (by === 'spectator') return { ok: false, error: 'not-a-player' }
+  if (record.status.kind !== 'over') return { ok: false, error: 'not-finished' }
+  return { ok: true, by, seats: { w: record.seats.b, b: record.seats.w } }
+}
+
+export function createRematch(id: string, seats: GameRecord['seats'], now: number): GameRecord {
+  const chess = new Chess()
+  return { id, createdAt: now, pgn: chess.pgn(), seats, status: deriveStatus({ seats, chess }) }
 }

@@ -43,6 +43,7 @@ Journeys are defined in one table in `drive.ts`. Each one maps to a feature file
 | --- | --- |
 | `invite-join` | Create as White, second player joins by link, both see the right turn, Black's board is flipped, legal-move dots appear |
 | `fools-mate` | Click-to-move over four plies, checkmate shows `You won` and `You lost` plus the `Game over` dialog, move list shows `Queen d8 to h4, checkmate` and `Qh4#`, `New game` returns home |
+| `rematch` | After checkmate the winner clicks `Rematch` and lands in a new game as White, the loser sees `Your opponent wants a rematch.`, clicks `Play rematch` and plays Black |
 | `promotion` | The promotion picker opens and choosing a knight shows `gxh8=N` to the opponent |
 | `resign` | Resign confirm dialog, then `You lost` and `You won` |
 | `spectator` | A third visitor sees `Black to move`, gets no move dots, has no Resign button |
@@ -53,7 +54,7 @@ Stable handles used by the driver, in the order to prefer them:
 - Board squares are `[data-square="e2"]`. Click the source square, then the target. A legal-move dot is a child element with an inline `radial-gradient`, not a style on the square itself.
 - Home uses `getByRole('radio', { name: 'White' | 'Black' | 'Random' })` and `getByRole('button', { name: 'Create game' })`.
 - Game status titles are exact text, not headings: `Waiting for your opponent`, `Your move`, `Their move`, `White to move`, `Black to move`, `You won`, `You lost`, `Draw`, `Game not found`.
-- Buttons: `Copy invite link`, `Resign`, `New game`, `See the final position` (inside the `dialog` named `Game over`), and inside `alertdialog` named `Resign this game?` the buttons `Resign` and `Keep playing`. The promotion picker is a `dialog` named `Choose promotion piece` with buttons `Promote to queen|rook|bishop|knight`.
+- Buttons: `Copy invite link`, `Resign`, `New game`, `See the final position`, `Rematch`, `Play rematch`, `Watch the rematch` (inside the `dialog` named `Game over`, also in the status card), and inside `alertdialog` named `Resign this game?` the buttons `Resign` and `Keep playing`. The promotion picker is a `dialog` named `Choose promotion piece` with buttons `Promote to queen|rook|bishop|knight`.
 - Opponent badge text: `Online`, `Offline`, `Not joined`.
 
 To add a journey, add an entry to the `journeys` table, wait on observable text, not sleeps, and call `ctx.step(page, '<label>')` after each meaningful action. Then add or update the matching feature file. Set `HEADED=1` to watch the browser.
