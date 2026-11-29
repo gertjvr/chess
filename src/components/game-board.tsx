@@ -3,6 +3,13 @@ import type { Chess, Square } from 'chess.js'
 import { Chessboard, defaultPieces } from 'react-chessboard'
 import type { Color, MoveInput, Promotion } from '@/shared/game'
 
+type Selection =
+  | { kind: 'idle' }
+  | { kind: 'selected'; square: Square }
+  | { kind: 'promoting'; from: Square; to: Square }
+
+const IDLE: Selection = { kind: 'idle' }
+
 type Props = {
   position: Chess
   displayFen: string
@@ -28,19 +35,19 @@ function kingSquare(chess: Chess, color: Color): Square | undefined {
 }
 
 export function GameBoard({ position, displayFen, orientation, playerColor, interactive, onMove }: Props) {
-  const [selected, setSelected] = useState<Square | null>(null)
-  const [promotion, setPromotion] = useState<{ from: Square; to: Square } | null>(null)
+  const [selection, setSelection] = useState<Selection>(IDLE)
+  const selected = selection.kind === 'selected' ? selection.square : null
 
   const targets = selected && interactive ? position.moves({ square: selected, verbose: true }) : []
   const lastMove = position.history({ verbose: true }).at(-1)
   const ownsPiece = (pieceType: string | undefined) => interactive && pieceType?.[0] === playerColor
 
   function tryMove(from: Square, to: Square): boolean {
-    setSelected(null)
+    setSelection(IDLE)
     const candidates = position.moves({ square: from, verbose: true }).filter((m) => m.to === to)
     if (candidates.length === 0) return false
     if (candidates.some((m) => m.promotion)) {
-      setPromotion({ from, to })
+      setSelection({ kind: 'promoting', from, to })
       return false
     }
     onMove({ from, to })
@@ -68,7 +75,7 @@ export function GameBoard({ position, displayFen, orientation, playerColor, inte
           squareStyles,
           boardStyle: { borderRadius: '0.5rem', overflow: 'hidden' },
           canDragPiece: ({ piece }) => ownsPiece(piece.pieceType),
-          onPieceDrag: ({ square }) => setSelected(square as Square | null),
+          onPieceDrag: ({ square }) => setSelection(square ? { kind: 'selected', square: square as Square } : IDLE),
           onPieceDrop: ({ sourceSquare, targetSquare }) =>
             targetSquare ? tryMove(sourceSquare as Square, targetSquare as Square) : false,
           onSquareClick: ({ square, piece }) => {
@@ -76,17 +83,17 @@ export function GameBoard({ position, displayFen, orientation, playerColor, inte
             if (selected && targets.some((m) => m.to === square)) {
               tryMove(selected, square as Square)
             } else if (ownsPiece(piece?.pieceType) && selected !== square) {
-              setSelected(square as Square)
+              setSelection({ kind: 'selected', square: square as Square })
             } else {
-              setSelected(null)
+              setSelection(IDLE)
             }
           },
         }}
       />
-      {promotion && playerColor !== 'spectator' && (
+      {selection.kind === 'promoting' && playerColor !== 'spectator' && (
         <div
           className="absolute inset-0 z-10 flex items-center justify-center rounded-lg bg-black/40 backdrop-blur-[2px]"
-          onClick={() => setPromotion(null)}
+          onClick={() => setSelection(IDLE)}
         >
           <div
             role="dialog"
@@ -103,8 +110,8 @@ export function GameBoard({ position, displayFen, orientation, playerColor, inte
                   aria-label={`Promote to ${{ q: 'queen', r: 'rook', b: 'bishop', n: 'knight' }[piece]}`}
                   className="hover:bg-muted focus-visible:ring-ring/50 size-16 rounded-lg p-1 outline-none focus-visible:ring-3 sm:size-20"
                   onClick={() => {
-                    onMove({ ...promotion, promotion: piece })
-                    setPromotion(null)
+                    onMove({ from: selection.from, to: selection.to, promotion: piece })
+                    setSelection(IDLE)
                   }}
                 >
                   {defaultPieces[key]?.()}
