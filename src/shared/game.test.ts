@@ -3,8 +3,8 @@ import {
   applyMove,
   colorOf,
   createGame,
-  createRematch,
   joinGame,
+  newGame,
   planRematch,
   resign,
   type GameRecord,
@@ -21,7 +21,7 @@ function unwrap(result: { ok: true; record: GameRecord } | { ok: false; error: s
 }
 
 function activeGame(): GameRecord {
-  return unwrap(joinGame(unwrap(createGame('g1', WHITE, 'w', 1000)), BLACK))
+  return joinGame(createGame('g1', WHITE, 'w', 1000), BLACK)
 }
 
 function play(record: GameRecord, moves: Array<[string, MoveInput]>): GameRecord {
@@ -37,7 +37,7 @@ const FOOLS_MATE: Array<[string, MoveInput]> = [
 
 describe('createGame', () => {
   it('seats the creator in the chosen color and waits for an opponent', () => {
-    const record = unwrap(createGame('g1', BLACK, 'b', 1000))
+    const record = createGame('g1', BLACK, 'b', 1000)
     expect(record).toMatchObject({ id: 'g1', createdAt: 1000, status: { kind: 'waiting' } })
     expect(colorOf(record, BLACK)).toBe('b')
     expect(colorOf(record, WHITE)).toBe('spectator')
@@ -53,16 +53,16 @@ describe('joinGame', () => {
   })
 
   it('is idempotent for a player who rejoins', () => {
-    const waiting = unwrap(createGame('g1', WHITE, 'w', 1000))
-    expect(unwrap(joinGame(waiting, WHITE))).toEqual(waiting)
+    const waiting = createGame('g1', WHITE, 'w', 1000)
+    expect(joinGame(waiting, WHITE)).toEqual(waiting)
     const active = activeGame()
-    expect(unwrap(joinGame(active, BLACK))).toEqual(active)
-    expect(unwrap(joinGame(active, WHITE))).toEqual(active)
+    expect(joinGame(active, BLACK)).toEqual(active)
+    expect(joinGame(active, WHITE)).toEqual(active)
   })
 
   it('leaves a third token as a spectator without changing the game', () => {
     const active = activeGame()
-    const after = unwrap(joinGame(active, STRANGER))
+    const after = joinGame(active, STRANGER)
     expect(after).toEqual(active)
     expect(colorOf(after, STRANGER)).toBe('spectator')
   })
@@ -70,7 +70,7 @@ describe('joinGame', () => {
 
 describe('applyMove', () => {
   it('rejects moves before an opponent has joined', () => {
-    const waiting = unwrap(createGame('g1', WHITE, 'w', 1000))
+    const waiting = createGame('g1', WHITE, 'w', 1000)
     expect(applyMove(waiting, WHITE, { from: 'e2', to: 'e4' })).toEqual({ ok: false, error: 'not-started' })
   })
 
@@ -153,7 +153,7 @@ describe('rematch', () => {
     const plan = planRematch(play(activeGame(), FOOLS_MATE), WHITE)
     if (!plan.ok) throw new Error(plan.error)
     expect(plan.by).toBe('w')
-    const next = createRematch('g2', plan.seats, 2000)
+    const next = newGame('g2', plan.seats, 2000)
     expect(next).toMatchObject({ id: 'g2', createdAt: 2000, status: { kind: 'active' } })
     expect(next.rematch).toBeUndefined()
     expect(colorOf(next, WHITE)).toBe('b')

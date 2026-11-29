@@ -2,9 +2,8 @@ import { DurableObject } from 'cloudflare:workers'
 import {
   applyMove,
   colorOf,
-  COLORS,
-  createRematch,
   joinGame,
+  newGame,
   planRematch,
   resign,
   type Color,
@@ -43,7 +42,7 @@ export class GameRoom extends DurableObject<Env> {
     const msg = parsed.data
 
     if (msg.type === 'join') {
-      const joined = joinGame(record, msg.token).record
+      const joined = joinGame(record, msg.token)
       ws.serializeAttachment({ token: msg.token, color: colorOf(joined, msg.token) } satisfies Attachment)
       if (joined !== record) await this.save(joined)
       return this.broadcast(joined)
@@ -72,7 +71,7 @@ export class GameRoom extends DurableObject<Env> {
     const plan = planRematch(record, token)
     if (!plan.ok) return sendError(ws, plan.error)
     const id = newGameId()
-    if (!(await room(this.env, id).init(createRematch(id, plan.seats, Date.now())))) return sendError(ws, 'bad-message')
+    if (!(await room(this.env, id).init(newGame(id, plan.seats, Date.now())))) return sendError(ws, 'bad-message')
     const linked = { ...record, rematch: { id, by: plan.by } }
     await this.save(linked)
     this.broadcast(linked)
@@ -107,9 +106,8 @@ export class GameRoom extends DurableObject<Env> {
       .getWebSockets()
       .filter((ws) => ws.readyState === WebSocket.OPEN)
       .map((ws) => ({ ws, attachment: ws.deserializeAttachment() as Attachment }))
-    const connected = Object.fromEntries(
-      COLORS.map((c) => [c, sockets.some((s) => s.attachment?.color === c)]),
-    ) as Record<Color, boolean>
+    const online = (color: Color) => sockets.some((s) => s.attachment?.color === color)
+    const connected = { w: online('w'), b: online('b') }
     for (const { ws, attachment } of sockets) {
       if (attachment) send(ws, { type: 'state', view: toPublicView(record, attachment.color, connected) })
     }

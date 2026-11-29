@@ -20,12 +20,11 @@ export type GameRecord = {
 
 export type Rematch = { id: string; by: Color }
 
-export type Promotion = 'q' | 'r' | 'b' | 'n'
+export const PROMOTIONS = ['q', 'r', 'b', 'n'] as const
+export type Promotion = (typeof PROMOTIONS)[number]
 export type MoveInput = { from: Square; to: Square; promotion?: Promotion }
 
-export type Result<E extends string = never> =
-  | { ok: true; record: GameRecord }
-  | ([E] extends [never] ? never : { ok: false; error: E })
+export type Result<E extends string> = { ok: true; record: GameRecord } | { ok: false; error: E }
 
 export type PlayError = 'not-a-player' | 'not-started' | 'game-over'
 export type MoveError = PlayError | 'not-your-turn' | 'illegal-move'
@@ -58,18 +57,22 @@ export function colorOf(record: GameRecord, token: string): Color | 'spectator' 
   return COLORS.find((c) => record.seats[c]?.token === token) ?? 'spectator'
 }
 
-export function createGame(id: string, creatorToken: string, creatorColor: Color, now: number): Result {
-  const seats: GameRecord['seats'] = { w: null, b: null }
-  seats[creatorColor] = { token: creatorToken }
+export function newGame(id: string, seats: GameRecord['seats'], now: number): GameRecord {
   const chess = new Chess()
-  return { ok: true, record: { id, createdAt: now, pgn: chess.pgn(), seats, status: deriveStatus({ seats, chess }) } }
+  return { id, createdAt: now, pgn: chess.pgn(), seats, status: deriveStatus({ seats, chess }) }
 }
 
-export function joinGame(record: GameRecord, token: string): Result {
+export function createGame(id: string, creatorToken: string, creatorColor: Color, now: number): GameRecord {
+  const seats: GameRecord['seats'] = { w: null, b: null }
+  seats[creatorColor] = { token: creatorToken }
+  return newGame(id, seats, now)
+}
+
+export function joinGame(record: GameRecord, token: string): GameRecord {
   const open = COLORS.find((c) => record.seats[c] === null)
-  if (colorOf(record, token) !== 'spectator' || !open) return { ok: true, record }
+  if (colorOf(record, token) !== 'spectator' || !open) return record
   const seats = { ...record.seats, [open]: { token } }
-  return { ok: true, record: { ...record, seats, status: deriveStatus({ seats, chess: loadPosition(record.pgn) }) } }
+  return { ...record, seats, status: deriveStatus({ seats, chess: loadPosition(record.pgn) }) }
 }
 
 function checkPlayable(record: GameRecord, token: string): { ok: true; color: Color } | { ok: false; error: PlayError } {
@@ -108,9 +111,4 @@ export function planRematch(
   if (by === 'spectator') return { ok: false, error: 'not-a-player' }
   if (record.status.kind !== 'over') return { ok: false, error: 'not-finished' }
   return { ok: true, by, seats: { w: record.seats.b, b: record.seats.w } }
-}
-
-export function createRematch(id: string, seats: GameRecord['seats'], now: number): GameRecord {
-  const chess = new Chess()
-  return { id, createdAt: now, pgn: chess.pgn(), seats, status: deriveStatus({ seats, chess }) }
 }

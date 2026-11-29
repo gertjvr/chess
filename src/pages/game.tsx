@@ -89,7 +89,8 @@ function explain(status: Over, you: Color | 'spectator'): string {
 
 export function GamePage({ id }: { id: string }) {
   const token = useMemo(() => tokenFor(id), [id])
-  const { view, connection, error, unconfirmedMove, send, move } = useGame(id, token)
+  const game = useGame(id, token)
+  const { view, connection } = game
 
   if (connection === 'missing' || !view) {
     return (
@@ -107,20 +108,12 @@ export function GamePage({ id }: { id: string }) {
 
   return (
     <Shell connection={connection}>
-      <Game view={view} token={token} send={send} move={move} error={error} unconfirmedMove={unconfirmedMove} connection={connection} />
+      <Game {...game} view={view} token={token} />
     </Shell>
   )
 }
 
-type GameProps = {
-  view: PublicGameView
-  token: string
-  send: ReturnType<typeof useGame>['send']
-  move: ReturnType<typeof useGame>['move']
-  error: ErrorCode | null
-  unconfirmedMove: ReturnType<typeof useGame>['unconfirmedMove']
-  connection: Connection
-}
+type GameProps = ReturnType<typeof useGame> & { view: PublicGameView; token: string }
 
 function joinRematch(id: string, you: Color | 'spectator', token: string) {
   if (you !== 'spectator') saveToken(id, token)

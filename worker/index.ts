@@ -11,7 +11,7 @@ async function handleCreate(request: Request, env: Env): Promise<Response> {
   if (!body.success) return Response.json({ error: 'bad-request' }, { status: 400 })
   const color: Color = body.data.color === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : body.data.color
   const id = newGameId()
-  if (!(await room(env, id).init(createGame(id, body.data.token, color, Date.now()).record))) {
+  if (!(await room(env, id).init(createGame(id, body.data.token, color, Date.now())))) {
     return Response.json({ error: 'id-collision' }, { status: 503 })
   }
   return Response.json({ id }, { status: 201 })
