@@ -44,6 +44,7 @@ Journeys are defined in one table in `drive.ts`. Each one maps to a feature file
 | `invite-join` | Create as White, second player joins by link, both see the right turn, Black's board is flipped, legal-move dots appear |
 | `fools-mate` | Click-to-move over four plies, checkmate shows `You won` and `You lost` plus the `Game over` dialog, move list shows `Queen d8 to h4, checkmate` and `Qh4#`, `New game` returns home |
 | `rematch` | After checkmate the winner clicks `Rematch` and lands in a new game as White, the loser sees `Your opponent wants a rematch.`, clicks `Play rematch` and plays Black |
+| `check` | While in check, the blocking move shows a dot and the checked king's square does not |
 | `promotion` | The promotion picker opens and choosing a knight shows `gxh8=N` to the opponent |
 | `resign` | Resign confirm dialog, then `You lost` and `You won` |
 | `spectator` | A third visitor sees `Black to move`, gets no move dots, has no Resign button |
@@ -51,7 +52,7 @@ Journeys are defined in one table in `drive.ts`. Each one maps to a feature file
 
 Stable handles used by the driver, in the order to prefer them:
 
-- Board squares are `[data-square="e2"]`. Click the source square, then the target. A legal-move dot is a child element with an inline `radial-gradient`, not a style on the square itself.
+- Board squares are `[data-square="e2"]`. Click the source square, then the target. A legal-move target is a child element with `data-move-target="quiet"` or `"capture"`. Never match the inline `radial-gradient`, because the check highlight uses one too.
 - Home uses `getByRole('radio', { name: 'White' | 'Black' | 'Random' })` and `getByRole('button', { name: 'Create game' })`.
 - Game status titles are exact text, not headings: `Waiting for your opponent`, `Your move`, `Their move`, `White to move`, `Black to move`, `You won`, `You lost`, `Draw`, `Game not found`.
 - Buttons: `Copy invite link`, `Resign`, `New game`, `See the final position`, `Rematch`, `Play rematch`, `Watch the rematch` (inside the `dialog` named `Game over`, also in the status card), and inside `alertdialog` named `Resign this game?` the buttons `Resign` and `Keep playing`. The promotion picker is a `dialog` named `Choose promotion piece` with buttons `Promote to queen|rook|bishop|knight`.

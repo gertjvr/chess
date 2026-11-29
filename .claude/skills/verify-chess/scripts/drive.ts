@@ -26,7 +26,7 @@ async function title(page: Page, text: string): Promise<void> {
 }
 
 async function hasMoveDot(page: Page, square: string): Promise<boolean> {
-  return (await page.locator(`[data-square="${square}"] [style*="radial-gradient"]`).count()) > 0
+  return (await page.locator(`[data-square="${square}"] [data-move-target]`).count()) > 0
 }
 
 async function createGame(ctx: Ctx, color: 'White' | 'Black' | 'Random'): Promise<{ page: Page; url: string }> {
