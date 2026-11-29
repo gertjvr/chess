@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react'
+import { createContext, use, useState, type CSSProperties, type ReactNode } from 'react'
 import type { Chess, Square } from 'chess.js'
 import { Chessboard, defaultPieces } from 'react-chessboard'
 import type { Color, MoveInput, Promotion } from '@/shared/game'
@@ -26,6 +26,26 @@ const SELECTED: CSSProperties = { backgroundColor: 'rgba(255, 214, 10, 0.6)' }
 const CHECK: CSSProperties = { background: 'radial-gradient(circle, rgba(239, 68, 68, 0.85) 25%, rgba(239, 68, 68, 0) 75%)' }
 const QUIET_TARGET: CSSProperties = { background: 'radial-gradient(circle, rgba(0, 0, 0, 0.22) 22%, transparent 24%)' }
 const CAPTURE_TARGET: CSSProperties = { background: 'radial-gradient(circle, transparent 56%, rgba(0, 0, 0, 0.22) 58%)' }
+
+type BoardMarks = {
+  squareStyles: Partial<Record<string, CSSProperties>>
+  targetKinds: Partial<Record<string, 'quiet' | 'capture'>>
+}
+
+const BoardMarksContext = createContext<BoardMarks>({ squareStyles: {}, targetKinds: {} })
+
+function MarkedSquare({ square, children }: { square: string; children?: ReactNode }) {
+  const { squareStyles, targetKinds } = use(BoardMarksContext)
+  return (
+    <div data-move-target={targetKinds[square]} style={{ width: '100%', height: '100%', ...squareStyles[square] }}>
+      {children}
+    </div>
+  )
+}
+
+function renderSquare({ square, children }: { square: string; children?: ReactNode }) {
+  return <MarkedSquare square={square}>{children}</MarkedSquare>
+}
 
 function kingSquare(chess: Chess, color: Color): Square | undefined {
   return chess
@@ -69,39 +89,34 @@ export function GameBoard({ position, displayFen, orientation, playerColor, inte
 
   return (
     <div className="relative w-full touch-manipulation select-none">
-      <Chessboard
-        options={{
-          id: 'game',
-          position: displayFen,
-          boardOrientation: orientation === 'w' ? 'white' : 'black',
-          allowDragging: interactive,
-          allowDrawingArrows: true,
-          squareStyles,
-          squareRenderer: ({ square, children }) => (
-            <div
-              data-move-target={targetKinds[square as Square]}
-              style={{ width: '100%', height: '100%', ...squareStyles[square] }}
-            >
-              {children}
-            </div>
-          ),
-          boardStyle: { borderRadius: '0.5rem', overflow: 'hidden' },
-          canDragPiece: ({ piece }) => ownsPiece(piece.pieceType),
-          onPieceDrag: ({ square }) => setSelection(square ? { kind: 'selected', square: square as Square } : IDLE),
-          onPieceDrop: ({ sourceSquare, targetSquare }) =>
-            targetSquare ? tryMove(sourceSquare as Square, targetSquare as Square) : false,
-          onSquareClick: ({ square, piece }) => {
-            if (!interactive) return
-            if (selected && targets.some((m) => m.to === square)) {
-              tryMove(selected, square as Square)
-            } else if (ownsPiece(piece?.pieceType) && selected !== square) {
-              setSelection({ kind: 'selected', square: square as Square })
-            } else {
-              setSelection(IDLE)
-            }
-          },
-        }}
-      />
+      <BoardMarksContext value={{ squareStyles, targetKinds }}>
+        <Chessboard
+          options={{
+            id: 'game',
+            position: displayFen,
+            boardOrientation: orientation === 'w' ? 'white' : 'black',
+            allowDragging: interactive,
+            allowDrawingArrows: true,
+            squareStyles,
+            squareRenderer: renderSquare,
+            boardStyle: { borderRadius: '0.5rem', overflow: 'hidden' },
+            canDragPiece: ({ piece }) => ownsPiece(piece.pieceType),
+            onPieceDrag: ({ square }) => setSelection(square ? { kind: 'selected', square: square as Square } : IDLE),
+            onPieceDrop: ({ sourceSquare, targetSquare }) =>
+              targetSquare ? tryMove(sourceSquare as Square, targetSquare as Square) : false,
+            onSquareClick: ({ square, piece }) => {
+              if (!interactive) return
+              if (selected && targets.some((m) => m.to === square)) {
+                tryMove(selected, square as Square)
+              } else if (ownsPiece(piece?.pieceType) && selected !== square) {
+                setSelection({ kind: 'selected', square: square as Square })
+              } else {
+                setSelection(IDLE)
+              }
+            },
+          }}
+        />
+      </BoardMarksContext>
       {selection.kind === 'promoting' && playerColor !== 'spectator' && (
         <div
           className="absolute inset-0 z-10 flex items-center justify-center rounded-lg bg-black/40 backdrop-blur-[2px]"
