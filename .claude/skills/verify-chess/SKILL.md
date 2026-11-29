@@ -61,6 +61,8 @@ Stable handles used by the driver, in the order to prefer them:
 - Opponent badge text: `Online`, `Offline`, `Not joined`.
 - The header `Appearance` button opens radio groups `Color mode` (`Light`, `Dark`, `System`) and `Board theme` (`Classic`, `Futuristic`, `Caveman`, `Medieval`). Preferences live in localStorage `chess:preferences` per browser context.
 
+The same journeys drive the Phoenix rewrite in `phoenix/`: run `mix phx.server` there and pass `http://localhost:4000`, or `https://chess-v2.gertjvr.com` for the deployed copy. The driver waits for a LiveView page to join its socket after each load and for pending clicks to settle, because LiveView draws state after a server round trip. Both waits pass at once on the TypeScript app.
+
 To add a journey, add an entry to the `journeys` table, wait on observable text, not sleeps, and call `ctx.step(page, '<label>')` after each meaningful action. Then add or update the matching feature file. Set `HEADED=1` to watch the browser.
 
 The driver uses installed Google Chrome (`channel: 'chrome'`) and falls back to Playwright's bundled Chromium. If both are missing, run `corepack pnpm exec playwright install chromium`.

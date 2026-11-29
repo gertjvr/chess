@@ -21,6 +21,13 @@ async function newPlayer(ctx: Ctx): Promise<Page> {
   return context.newPage()
 }
 
+async function connected(page: Page): Promise<void> {
+  await page.waitForFunction(() => {
+    const live = document.querySelector('[data-phx-main]')
+    return !live || live.classList.contains('phx-connected')
+  })
+}
+
 async function title(page: Page, text: string): Promise<void> {
   await page.getByText(text, { exact: true }).first().waitFor({ timeout: 10_000 })
 }
@@ -33,6 +40,7 @@ async function hasMoveDot(page: Page, square: string): Promise<boolean> {
 async function createGame(ctx: Ctx, color: 'White' | 'Black' | 'Random'): Promise<{ page: Page; url: string }> {
   const page = await newPlayer(ctx)
   await page.goto(ctx.base)
+  await connected(page)
   await page.getByRole('radio', { name: color }).click()
   await ctx.step(page, `home-${color.toLowerCase()}-selected`)
   await page.getByRole('button', { name: 'Create game' }).click()
@@ -45,6 +53,7 @@ async function createGame(ctx: Ctx, color: 'White' | 'Black' | 'Random'): Promis
 async function openGame(ctx: Ctx, url: string, label: string): Promise<Page> {
   const page = await newPlayer(ctx)
   await page.goto(url)
+  await connected(page)
   await page.locator('[data-square="e2"]').waitFor()
   await ctx.step(page, label)
   return page
@@ -240,6 +249,7 @@ const journeys: Record<string, Journey> = {
     }
     await ctx.step(black, 'black-keeps-classic-light')
     await white.reload()
+    await connected(white)
     await title(white, 'Your move')
     if (!(await isDark(white)) || (await squareColor(white, 'a1')) !== themedDark) {
       throw new Error('appearance did not survive a reload')
@@ -250,6 +260,7 @@ const journeys: Record<string, Journey> = {
   async 'not-found'(ctx) {
     const page = await newPlayer(ctx)
     await page.goto(`${ctx.base}/g/zzzzzzzzzz`)
+    await connected(page)
     await title(page, 'Game not found')
     await ctx.step(page, 'not-found')
     await page.getByRole('button', { name: 'Start a new game' }).click()
