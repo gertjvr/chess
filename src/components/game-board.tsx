@@ -1,7 +1,9 @@
 import { useState, type CSSProperties } from 'react'
 import type { Chess, Square } from 'chess.js'
-import { Chessboard, defaultPieces } from 'react-chessboard'
+import { Chessboard } from 'react-chessboard'
+import { usePreferences } from '@/lib/preferences'
 import type { Color, MoveInput, Promotion } from '@/shared/game'
+import { BOARD_THEMES } from '@/themes'
 
 type Selection =
   | { kind: 'idle' }
@@ -24,8 +26,8 @@ const PROMOTIONS: Promotion[] = ['q', 'r', 'b', 'n']
 const LAST_MOVE: CSSProperties = { backgroundColor: 'rgba(255, 214, 10, 0.4)' }
 const SELECTED: CSSProperties = { backgroundColor: 'rgba(255, 214, 10, 0.6)' }
 const CHECK: CSSProperties = { background: 'radial-gradient(circle, rgba(239, 68, 68, 0.85) 25%, rgba(239, 68, 68, 0) 75%)' }
-const QUIET_TARGET: CSSProperties = { background: 'radial-gradient(circle, rgba(0, 0, 0, 0.22) 22%, transparent 24%)' }
-const CAPTURE_TARGET: CSSProperties = { background: 'radial-gradient(circle, transparent 56%, rgba(0, 0, 0, 0.22) 58%)' }
+const quietTarget = (color: string): CSSProperties => ({ background: `radial-gradient(circle, ${color} 22%, transparent 24%)` })
+const captureTarget = (color: string): CSSProperties => ({ background: `radial-gradient(circle, transparent 56%, ${color} 58%)` })
 
 function kingSquare(chess: Chess, color: Color): Square | undefined {
   return chess
@@ -36,6 +38,8 @@ function kingSquare(chess: Chess, color: Color): Square | undefined {
 
 export function GameBoard({ position, displayFen, orientation, playerColor, interactive, onMove }: Props) {
   const [selection, setSelection] = useState<Selection>(IDLE)
+  const [{ boardTheme }] = usePreferences()
+  const theme = BOARD_THEMES[boardTheme]
   const selected = selection.kind === 'selected' ? selection.square : null
 
   const targets = selected && interactive ? position.moves({ square: selected, verbose: true }) : []
@@ -61,7 +65,9 @@ export function GameBoard({ position, displayFen, orientation, playerColor, inte
     if (king) squareStyles[king] = CHECK
   }
   if (selected) squareStyles[selected] = SELECTED
-  for (const move of targets) squareStyles[move.to] = move.captured ? CAPTURE_TARGET : QUIET_TARGET
+  for (const move of targets) {
+    squareStyles[move.to] = move.captured ? captureTarget(theme.targetColor) : quietTarget(theme.targetColor)
+  }
 
   return (
     <div className="relative w-full touch-manipulation select-none">
@@ -73,7 +79,12 @@ export function GameBoard({ position, displayFen, orientation, playerColor, inte
           allowDragging: interactive,
           allowDrawingArrows: true,
           squareStyles,
-          boardStyle: { borderRadius: '0.5rem', overflow: 'hidden' },
+          pieces: theme.pieces,
+          boardStyle: { borderRadius: '0.5rem', overflow: 'hidden', ...theme.boardStyle },
+          lightSquareStyle: theme.lightSquareStyle,
+          darkSquareStyle: theme.darkSquareStyle,
+          lightSquareNotationStyle: theme.lightSquareNotationStyle,
+          darkSquareNotationStyle: theme.darkSquareNotationStyle,
           canDragPiece: ({ piece }) => ownsPiece(piece.pieceType),
           onPieceDrag: ({ square }) => setSelection(square ? { kind: 'selected', square: square as Square } : IDLE),
           onPieceDrop: ({ sourceSquare, targetSquare }) =>
@@ -114,7 +125,7 @@ export function GameBoard({ position, displayFen, orientation, playerColor, inte
                     setSelection(IDLE)
                   }}
                 >
-                  {defaultPieces[key]?.()}
+                  {theme.pieces[key]?.()}
                 </button>
               )
             })}
