@@ -88,7 +88,7 @@ function explain(status: Over, you: Color | 'spectator'): string {
 
 export function GamePage({ id }: { id: string }) {
   const token = useMemo(() => tokenFor(id), [id])
-  const { view, connection, error, pending, send, move } = useGame(id, token)
+  const { view, connection, error, unconfirmedMove, send, move } = useGame(id, token)
 
   if (connection === 'missing' || !view) {
     return (
@@ -106,7 +106,7 @@ export function GamePage({ id }: { id: string }) {
 
   return (
     <Shell connection={connection}>
-      <Game view={view} token={token} send={send} move={move} error={error} pending={pending} connection={connection} />
+      <Game view={view} token={token} send={send} move={move} error={error} unconfirmedMove={unconfirmedMove} connection={connection} />
     </Shell>
   )
 }
@@ -117,16 +117,16 @@ type GameProps = {
   send: ReturnType<typeof useGame>['send']
   move: ReturnType<typeof useGame>['move']
   error: ErrorCode | null
-  pending: ReturnType<typeof useGame>['pending']
+  unconfirmedMove: ReturnType<typeof useGame>['unconfirmedMove']
   connection: Connection
 }
 
-function Game({ view, token, send, move, error, pending, connection }: GameProps) {
+function Game({ view, token, send, move, error, unconfirmedMove, connection }: GameProps) {
   const chess = useMemo(() => loadPosition(view.pgn), [view.pgn])
   const you = view.you
   const orientation: Color = you === 'b' ? 'b' : 'w'
   const interactive =
-    you !== 'spectator' && view.status.kind === 'active' && chess.turn() === you && !pending && connection === 'open'
+    you !== 'spectator' && view.status.kind === 'active' && chess.turn() === you && !unconfirmedMove && connection === 'open'
 
   function tryMove(input: MoveInput) {
     const preview = new Chess(chess.fen())
@@ -171,7 +171,7 @@ function Game({ view, token, send, move, error, pending, connection }: GameProps
         <div className="relative">
           <GameBoard
             position={chess}
-            displayFen={pending?.fen ?? chess.fen()}
+            displayFen={unconfirmedMove?.fen ?? chess.fen()}
             orientation={orientation}
             playerColor={you}
             interactive={interactive}

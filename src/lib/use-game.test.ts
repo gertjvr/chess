@@ -20,19 +20,19 @@ const afterMove = () => reduceSession(received(initialSession, view('')), { type
 describe('reduceSession', () => {
   it('shows our move until the server sends a new position', () => {
     const moved = afterMove()
-    expect(moved.pending?.fen).toBe('after-e4')
-    expect(received(moved, view('1. e4')).pending).toBeNull()
+    expect(moved.unconfirmedMove?.fen).toBe('after-e4')
+    expect(received(moved, view('1. e4')).unconfirmedMove).toBeNull()
   })
 
   it('keeps our move through an update that leaves the position unchanged', () => {
     const update = received(afterMove(), view('', { connected: { w: true, b: false } }))
-    expect(update.pending?.fen).toBe('after-e4')
+    expect(update.unconfirmedMove?.fen).toBe('after-e4')
     expect(update.view?.connected.b).toBe(false)
   })
 
   it('drops our move and shows the error when the server rejects it', () => {
     const rejected = reduceSession(afterMove(), { type: 'received', msg: { type: 'error', code: 'illegal-move' } })
-    expect(rejected.pending).toBeNull()
+    expect(rejected.unconfirmedMove).toBeNull()
     expect(rejected.error).toBe('illegal-move')
   })
 

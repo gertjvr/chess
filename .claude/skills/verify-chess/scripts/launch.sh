@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Usage: launch.sh [port]   Builds the app and serves the production build in local workerd.
 set -euo pipefail
 PORT="${1:-4173}"
 ROOT="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"

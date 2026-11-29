@@ -25,9 +25,8 @@ async function title(page: Page, text: string): Promise<void> {
   await page.getByText(text, { exact: true }).first().waitFor({ timeout: 10_000 })
 }
 
-// react-chessboard paints legal-move dots on a child of the square, not on the square itself.
 async function hasMoveDot(page: Page, square: string): Promise<boolean> {
-  return (await page.locator(`[data-square="${square}"] [style*="radial-gradient"]`).count()) > 0
+  return (await page.locator(`[data-square="${square}"] [data-move-target]`).count()) > 0
 }
 
 async function createGame(ctx: Ctx, color: 'White' | 'Black' | 'Random'): Promise<{ page: Page; url: string }> {
@@ -148,6 +147,16 @@ const journeys: Record<string, Journey> = {
     await players.white.getByRole('button', { name: 'Promote to knight' }).click()
     await players.black.getByText('gxh8=N').waitFor()
     await ctx.step(players.black, 'black-sees-knight-promotion')
+  },
+
+  async check(ctx) {
+    const players = await startGame(ctx)
+    await playLine(ctx, players, ['e2e4', 'f7f6', 'd1h5'])
+    await title(players.black, 'Your move')
+    await players.black.locator('[data-square="g7"]').click()
+    if (!(await hasMoveDot(players.black, 'g6'))) throw new Error('black in check selected g7 but g6 shows no dot')
+    if (await hasMoveDot(players.black, 'e8')) throw new Error('king in check counted as a legal-move dot on e8')
+    await ctx.step(players.black, 'black-in-check-blocks')
   },
 
   async resign(ctx) {

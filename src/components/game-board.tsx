@@ -61,7 +61,11 @@ export function GameBoard({ position, displayFen, orientation, playerColor, inte
     if (king) squareStyles[king] = CHECK
   }
   if (selected) squareStyles[selected] = SELECTED
-  for (const move of targets) squareStyles[move.to] = move.captured ? CAPTURE_TARGET : QUIET_TARGET
+  const targetKinds: Partial<Record<Square, 'quiet' | 'capture'>> = {}
+  for (const move of targets) {
+    targetKinds[move.to] = move.captured ? 'capture' : 'quiet'
+    squareStyles[move.to] = move.captured ? CAPTURE_TARGET : QUIET_TARGET
+  }
 
   return (
     <div className="relative w-full touch-manipulation select-none">
@@ -73,6 +77,14 @@ export function GameBoard({ position, displayFen, orientation, playerColor, inte
           allowDragging: interactive,
           allowDrawingArrows: true,
           squareStyles,
+          squareRenderer: ({ square, children }) => (
+            <div
+              data-move-target={targetKinds[square as Square]}
+              style={{ width: '100%', height: '100%', ...squareStyles[square] }}
+            >
+              {children}
+            </div>
+          ),
           boardStyle: { borderRadius: '0.5rem', overflow: 'hidden' },
           canDragPiece: ({ piece }) => ownsPiece(piece.pieceType),
           onPieceDrag: ({ square }) => setSelection(square ? { kind: 'selected', square: square as Square } : IDLE),
