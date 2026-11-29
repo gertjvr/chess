@@ -2,7 +2,7 @@
 
 Two-player online chess. One player creates a game and shares the link. Whoever opens it takes the other side, and anyone after that watches.
 
-The app is Elixir, Phoenix LiveView and Ash. The `Dockerfile` builds a release image.
+The app is Elixir, Phoenix LiveView and Ash.
 
 ## Develop
 
