@@ -26,6 +26,7 @@ async function title(page: Page, text: string): Promise<void> {
 }
 
 async function hasMoveDot(page: Page, square: string): Promise<boolean> {
+  await page.waitForFunction(() => !document.querySelector('.phx-click-loading'))
   return (await page.locator(`[data-square="${square}"] [data-move-target]`).count()) > 0
 }
 
@@ -64,7 +65,7 @@ async function squareColor(page: Page, square: string): Promise<string> {
 }
 
 async function isDark(page: Page): Promise<boolean> {
-  return page.evaluate(() => document.documentElement.classList.contains('dark'))
+  return page.evaluate(() => document.querySelector('.dark') !== null)
 }
 
 async function isChecked(page: Page, radio: string): Promise<boolean> {
