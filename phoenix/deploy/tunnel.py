@@ -1,11 +1,3 @@
-"""Creates or updates the Cloudflare tunnel for chess-v2.gertjvr.com. Safe to rerun.
-
-    python3 -I phoenix/deploy/tunnel.py <file holding a Cloudflare API token> phoenix/deploy/.env
-
-The token needs Account > Cloudflare Tunnel > Edit, Account > Account Settings > Read and
-Zone > DNS > Edit for gertjvr.com. The tunnel token lands in the gitignored .env for apply.sh.
-"""
-
 import json, sys, urllib.request, urllib.error
 
 token = open(sys.argv[1]).read().strip()

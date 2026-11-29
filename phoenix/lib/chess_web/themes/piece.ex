@@ -1,6 +1,4 @@
 defmodule ChessWeb.Themes.Piece do
-  @moduledoc "Renders a drawn piece from its outline paths and a per-colour palette."
-
   defmodule Shape do
     @moduledoc false
     @enforce_keys [:body]

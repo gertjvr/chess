@@ -1,9 +1,4 @@
 defmodule Chess.Games.Commands do
-  @moduledoc """
-  Ash changes for the game actions. Each one reads the action's arguments, asks
-  `Chess.Games.Match` for a verdict, and turns it into attribute changes or a `Refused` error.
-  """
-
   alias Ash.Changeset
   alias Chess.Games.{Game, Match, Refused}
 

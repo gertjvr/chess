@@ -2,7 +2,7 @@
 set -uo pipefail
 PORT="${1:-4173}"
 ROOT="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
-PIDFILE="$ROOT/.verify/run/preview-$PORT.pid"
+PIDFILE="$ROOT/.verify/run/server-$PORT.pid"
 BASE="http://localhost:$PORT"
 fail() { echo "FAIL $1"; exit 1; }
 
@@ -10,12 +10,11 @@ fail() { echo "FAIL $1"; exit 1; }
 PID="$(cat "$PIDFILE")"
 kill -0 "$PID" 2>/dev/null || fail "pid $PID is not running"
 LISTENER="$(lsof -tiTCP:"$PORT" -sTCP:LISTEN 2>/dev/null | head -1)"
-[ "$LISTENER" = "$PID" ] || fail "port $PORT is owned by pid ${LISTENER:-none}, not our pid $PID"
-curl -sf "$BASE/" | grep -q "<title>Chess</title>" || fail "$BASE/ does not serve the Chess page"
-CODE="$(curl -s -o /dev/null -w '%{http_code}' "$BASE/api/games/zzzzzzzzzz/ws")"
-[ "$CODE" = "404" ] || fail "worker API answered $CODE for an unknown game, expected 404"
-
-NEWEST_SRC="$(find "$ROOT/src" "$ROOT/worker" -type f -newer "$ROOT/dist/client/index.html" | head -1)"
-[ -z "$NEWEST_SRC" ] || fail "build is stale: $NEWEST_SRC changed after the last build. Rerun cleanup.sh and launch.sh."
+[ -n "$LISTENER" ] || fail "nothing listens on $PORT"
+P="$LISTENER"
+while [ -n "$P" ] && [ "$P" != 1 ] && [ "$P" != "$PID" ]; do P="$(ps -o ppid= -p "$P" | tr -d ' ')"; done
+[ "$P" = "$PID" ] || fail "port $PORT is owned by pid $LISTENER, which our pid $PID did not start"
+curl -sf "$BASE/" | grep -q ">Chess</title>" || fail "$BASE/ does not serve the Chess page"
+curl -sf "$BASE/g/zzzzzzzzzz" | grep -q "Game not found" || fail "$BASE/g/zzzzzzzzzz does not show Game not found"
 
 echo "ok $BASE pid=$PID commit=$(git -C "$ROOT" rev-parse --short HEAD)$(git -C "$ROOT" diff --quiet || echo '+dirty')"

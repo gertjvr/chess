@@ -1,6 +1,4 @@
 defmodule ChessWeb.Themes.Medieval do
-  @moduledoc "Carved stone pieces on flagstones and cobbles."
-
   alias ChessWeb.Themes
   alias ChessWeb.Themes.{Piece, Svg, Theme}
   alias ChessWeb.Themes.Piece.{Palette, Shape}

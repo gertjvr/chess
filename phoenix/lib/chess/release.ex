@@ -1,8 +1,4 @@
 defmodule Chess.Release do
-  @moduledoc """
-  Used for executing DB release tasks when run in production without Mix
-  installed.
-  """
   @app :chess
 
   def migrate do

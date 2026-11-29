@@ -1,6 +1,4 @@
 defmodule Chess.Games.Sweeper do
-  @moduledoc "Deletes games with no activity for three days, once an hour."
-
   use GenServer
 
   @every :timer.hours(1)

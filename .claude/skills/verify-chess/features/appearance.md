@@ -7,7 +7,7 @@ Each browser picks its own color mode and board theme from the `Appearance` butt
 - `appearance-color-mode` is the `Color mode` radio group: `Light`, `Dark`, `System` (default). Dark toggles the `dark` class on `<html>`. `System` follows `prefers-color-scheme`.
 - `appearance-board-theme` is the `Board theme` radio group: `Classic` (default), `Futuristic`, `Caveman`, `Medieval`. Each theme changes the square colors, the piece art, and the legal-move target color.
 - `appearance-legend` shows a `<Theme> piece key` list (King to Pawn) under the group for `Futuristic` and `Caveman`, whose pieces are not standard shapes.
-- `appearance-persist` stores both choices as JSON in localStorage `chess:preferences` and applies the color mode before first paint.
+- `appearance-persist` saves both choices on the server against the browser id in the session cookie, and renders them in the first HTML response.
 - `appearance-cross-tab` updates other tabs of the same browser through the `storage` event.
 
 ## How to get to it (user POV)
@@ -18,7 +18,7 @@ Each browser picks its own color mode and board theme from the `Appearance` butt
 
 Preconditions:
 
-- `doctor.sh` prints `ok`. Playwright contexts start with `colorScheme: 'light'` and empty localStorage, so `System` means light.
+- `doctor.sh` prints `ok`. Playwright contexts start with `colorScheme: 'light'` and a fresh cookie jar, so `System` means light.
 
 - **Appearance.** Run `drive.ts appearance`. Two players join. White opens `Appearance`, the driver asserts `System` and `Classic` are checked, then picks `Dark` and `Caveman` and waits for `Caveman piece key` (evidence `white-picks-dark-caveman.png`). After the popover closes, White's `<html>` has `dark` and `[data-square="a1"]` has a different computed `background-color` than Classic (`white-board-caveman-dark.png`). Black's page stays light and Classic (`black-keeps-classic-light.png`). White reloads and still has dark and the Caveman colors (`white-reload-keeps-appearance.png`).
 

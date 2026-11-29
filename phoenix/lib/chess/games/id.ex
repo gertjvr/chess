@@ -1,6 +1,4 @@
 defmodule Chess.Games.Id do
-  @moduledoc "Ten-character game ids from an alphabet without look-alike characters."
-
   @alphabet ~c"abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"
   @length 10
 

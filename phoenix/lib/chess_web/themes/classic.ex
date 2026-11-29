@@ -1,9 +1,4 @@
 defmodule ChessWeb.Themes.Classic do
-  @moduledoc """
-  react-chessboard's default board. The piece SVGs are generated from its
-  `defaultPieces` markup by `equiv/gen_classic.exs`; do not edit them by hand.
-  """
-
   alias ChessWeb.Themes
   alias ChessWeb.Themes.Theme
 

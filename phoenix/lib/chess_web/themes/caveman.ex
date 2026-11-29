@@ -1,6 +1,4 @@
 defmodule ChessWeb.Themes.Caveman do
-  @moduledoc "Stone and bone pieces on sand and mossy rock."
-
   alias ChessWeb.Themes
   alias ChessWeb.Themes.{Piece, Svg, Theme}
   alias ChessWeb.Themes.Piece.{Palette, Shape}
@@ -194,7 +192,7 @@ defmodule ChessWeb.Themes.Caveman do
 
   defp bone(x1, y, x2, y) do
     half = 1.3
-    n = &Svg.number/1
+    n = &Svg.js_number/1
     knob = fn x -> Svg.circle(x, y - 1.3, 1.5) <> Svg.circle(x, y + 1.3, 1.5) end
 
     "M#{n.(x1)} #{n.(y - half)} L#{n.(x2)} #{n.(y - half)} L#{n.(x2)} #{n.(y + half)} L#{n.(x1)} #{n.(y + half)} Z" <>

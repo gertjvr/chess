@@ -1,6 +1,4 @@
 defmodule Chess.Appearance do
-  @moduledoc "Per-browser display preferences: light or dark, and which board theme."
-
   use Ash.Domain, otp_app: :chess
 
   alias Chess.Appearance.Preference

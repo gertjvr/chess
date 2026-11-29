@@ -1,6 +1,4 @@
 defmodule Chess.Application do
-  # See https://elixir.hexdocs.pm/Application.html
-  # for more information on OTP Applications
   @moduledoc false
 
   use Application
@@ -10,8 +8,7 @@ defmodule Chess.Application do
     children = [
       ChessWeb.Telemetry,
       Chess.Repo,
-      {Ecto.Migrator,
-       repos: Application.fetch_env!(:chess, :ecto_repos), skip: skip_migrations?()},
+      {Ecto.Migrator, repos: Application.fetch_env!(:chess, :ecto_repos), skip: not release?()},
       {DNSCluster, query: Application.get_env(:chess, :dns_cluster_query) || :ignore},
       {Phoenix.PubSub, name: Chess.PubSub},
       ChessWeb.Presence,
@@ -19,22 +16,15 @@ defmodule Chess.Application do
       ChessWeb.Endpoint
     ]
 
-    # See https://elixir.hexdocs.pm/Supervisor.html
-    # for other strategies and supported options
     opts = [strategy: :one_for_one, name: Chess.Supervisor]
     Supervisor.start_link(children, opts)
   end
 
-  # Tell Phoenix to update the endpoint configuration
-  # whenever the application is updated.
   @impl true
   def config_change(changed, _new, removed) do
     ChessWeb.Endpoint.config_change(changed, removed)
     :ok
   end
 
-  defp skip_migrations?() do
-    # By default, sqlite migrations are run when using a release
-    System.get_env("RELEASE_NAME") == nil
-  end
+  defp release?, do: System.get_env("RELEASE_NAME") != nil
 end

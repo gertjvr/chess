@@ -1,11 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Deploys the Phoenix chess app and its Cloudflare tunnel to k3s. Safe to rerun.
-#
-#   IMAGE_TAG=<git sha> ./phoenix/deploy/apply.sh                      # on ideafix
-#   KUBECTL="ssh ideafix kubectl --kubeconfig .kube/config" IMAGE_TAG=<sha> ./phoenix/deploy/apply.sh  # from a laptop
-
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 ENV_FILE="${SCRIPT_DIR}/.env"
 NS=chess-phoenix

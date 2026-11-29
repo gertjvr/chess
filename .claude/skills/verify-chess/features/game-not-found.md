@@ -24,4 +24,4 @@ Preconditions:
 
 ## Gotchas
 
-- `missing-expired` has no journey. The TTL is `GAME_TTL_MS` in `worker/game-room.ts` (three days). Proving it means a build with a short TTL, which is not the shipped artifact. Report it unverified.
+- `missing-expired` has no journey. `Chess.Games.Sweeper` deletes games idle for three days, once an hour. `phoenix/test/chess_web/live/game_live_test.exs` proves an open page shows `Game not found` after a sweep; the browser path stays unverified.

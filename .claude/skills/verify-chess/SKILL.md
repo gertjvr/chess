@@ -1,13 +1,11 @@
 ---
 name: verify-chess
-description: Launch the Chess web app (React SPA plus Cloudflare Worker and GameRoom Durable Object) locally in workerd and drive it in real Chrome as two or three players with Playwright, capturing screenshots and ARIA snapshots as proof. Use after any change to the client, the worker, or the game rules, before claiming a user-facing behavior works.
+description: Launch the Chess web app (Phoenix LiveView and Ash, in phoenix/) locally and drive it in real Chrome as two or three players with Playwright, capturing screenshots and ARIA snapshots as proof. Use after any change to the app or the game rules, before claiming a user-facing behavior works.
 ---
 
 # Verify Chess
 
-The user surface is the web UI at `/` (create a game) and `/g/<id>` (play, watch). The browser talks to the Worker over `POST /api/games` and a WebSocket at `/api/games/<id>/ws`. A real proof drives that UI with separate browser contexts, one per player, because each player's identity is a token in that context's localStorage.
-
-There is a second, API-only check, `pnpm smoke <base-url>` (`scripts/smoke.ts`). It proves the server protocol, not the UI. Use it for worker-only changes and in addition to this skill, never instead of it for UI claims.
+The user surface is the web UI at `/` (create a game) and `/g/<id>` (play, watch). Each page is a LiveView: the browser holds a websocket to the server, which owns all state and sends every change. A real proof drives that UI with separate browser contexts, one per player, because each player's identity is a browser id in that context's session cookie.
 
 All helpers live in `.claude/skills/verify-chess/scripts/` and run from the repo root. Port defaults to `4173`.
 
@@ -17,11 +15,11 @@ All helpers live in `.claude/skills/verify-chess/scripts/` and run from the repo
 .claude/skills/verify-chess/scripts/launch.sh 4173
 ```
 
-It installs deps, runs `pnpm build`, and starts `vite preview --port 4173 --strictPort`, which serves the production build inside local workerd with the Durable Object. It refuses if the port is taken or this port already has a running instance. Ready means it prints `ready http://localhost:4173 (pid N)`, which happens only after `doctor.sh` passes. Logs are in `.verify/run/build-4173.log` and `.verify/run/preview-4173.log`.
+It installs the driver's Node deps, runs `mix deps.get`, `mix ash.setup` (creates and migrates `phoenix/chess_dev.db`) and `mix assets.setup` in `phoenix/`, then starts `mix phx.server` with `PORT=4173`. The dev server recompiles changed code on the next request, so it always serves the working tree. It refuses if the port is taken or this port already has a running instance. Ready means it prints `ready http://localhost:4173 (pid N)`, which happens only after `doctor.sh` passes. Logs are in `.verify/run/setup-4173.log` and `.verify/run/server-4173.log`.
 
-There is no seed data. Every journey creates its own game, so an empty `.wrangler/state` is a usable start.
+There is no seed data. Every journey creates its own game.
 
-Isolation. Two instances can run side by side on different ports. They share the Durable Object store in `.wrangler/state`, which is harmless because each game has its own random id. Never drive an instance whose pidfile you did not create. Never drive production (`https://chess.gertjvr.com`) with these journeys unless the user asks, since they create real games.
+Isolation. Two instances can run side by side on different ports. They share `phoenix/chess_dev.db`, which is harmless because each game has its own random id. Never drive an instance whose pidfile you did not create. Never drive production (`https://chess-v2.gertjvr.com`) with these journeys unless the user asks, since they create real games.
 
 ## Doctor
 
@@ -29,12 +27,12 @@ Isolation. Two instances can run side by side on different ports. They share the
 .claude/skills/verify-chess/scripts/doctor.sh 4173
 ```
 
-Read-only. It passes only if the pidfile exists, that pid is alive and owns the port, `/` serves `<title>Chess</title>`, the worker answers `404` for an unknown game, and no file in `src/` or `worker/` is newer than the build. It prints the commit and `+dirty` for uncommitted changes. Run it first whenever anything looks off. A `stale` failure means rerun cleanup and launch, because `vite preview` serves the last build, not your edits.
+Read-only. It passes only if the pidfile exists, that pid is alive and started the process listening on the port, `/` serves the Chess page, and `/g/zzzzzzzzzz` shows `Game not found`. It prints the commit and `+dirty` for uncommitted changes. Run it first whenever anything looks off.
 
 ## Drive
 
 ```sh
-corepack pnpm exec tsx .claude/skills/verify-chess/scripts/drive.ts <journey|all|list> [base-url]
+corepack pnpm drive <journey|all|list> [base-url]
 ```
 
 Journeys are defined in one table in `drive.ts`. Each one maps to a feature file in `features/`.
@@ -59,9 +57,9 @@ Stable handles used by the driver, in the order to prefer them:
 - Buttons: `Copy invite link`, `Resign`, `New game`, `See the final position`, `Rematch`, `Play rematch`, `Watch the rematch` (inside the `dialog` named `Game over`, also in the status card), and inside `alertdialog` named `Resign this game?` the buttons `Resign` and `Keep playing`. The promotion picker is a `dialog` named `Choose promotion piece` with buttons `Promote to queen|rook|bishop|knight`.
 - End-of-game buttons are rendered twice, in the `Game over` dialog and in the status card. Scope them to the dialog, and remember role names match by substring, so `Rematch` also matches `Play rematch` and `Watch the rematch` unless `exact: true`.
 - Opponent badge text: `Online`, `Offline`, `Not joined`.
-- The header `Appearance` button opens radio groups `Color mode` (`Light`, `Dark`, `System`) and `Board theme` (`Classic`, `Futuristic`, `Caveman`, `Medieval`). Preferences live in localStorage `chess:preferences` per browser context.
+- The header `Appearance` button opens radio groups `Color mode` (`Light`, `Dark`, `System`) and `Board theme` (`Classic`, `Futuristic`, `Caveman`, `Medieval`). Preferences are saved on the server per browser id, so each browser context starts at `System` and `Classic`.
 
-The same journeys drive the Phoenix rewrite in `phoenix/`: run `mix phx.server` there and pass `http://localhost:4000`, or `https://chess-v2.gertjvr.com` for the deployed copy. The driver waits for a LiveView page to join its socket after each load and for pending clicks to settle, because LiveView draws state after a server round trip. Both waits pass at once on the TypeScript app.
+The driver waits for a page to join its LiveView socket after each load, and for a pending click to settle before it counts move dots, because LiveView draws state after a server round trip.
 
 To add a journey, add an entry to the `journeys` table, wait on observable text, not sleeps, and call `ctx.step(page, '<label>')` after each meaningful action. Then add or update the matching feature file. Set `HEADED=1` to watch the browser.
 
@@ -90,13 +88,13 @@ Proof standards:
 .claude/skills/verify-chess/scripts/cleanup.sh 4173
 ```
 
-It kills only the pid in `.verify/run/preview-4173.pid` and its children, then removes the pidfile. It never kills by process name. A `pkill -f "vite preview"` misses the real command line, which is the full `vite.js` path, and could hit someone else's server. Evidence under `.verify/evidence/` is kept. `.verify/` is gitignored. Run cleanup after every run, including failed ones.
+It kills only the pid in `.verify/run/server-4173.pid` and its children, then removes the pidfile. It never kills by process name, which could hit someone else's `mix phx.server`. Evidence under `.verify/evidence/` is kept. `.verify/` is gitignored. Run cleanup after every run, including failed ones.
 
 ## Full run
 
 ```sh
 V=.claude/skills/verify-chess/scripts
-$V/launch.sh 4173 && $V/doctor.sh 4173 && corepack pnpm exec tsx $V/drive.ts all; $V/cleanup.sh 4173
+$V/launch.sh 4173 && $V/doctor.sh 4173 && corepack pnpm drive all; $V/cleanup.sh 4173
 ```
 
 The feature map is in [features/README.md](features/README.md).

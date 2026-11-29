@@ -1,6 +1,4 @@
 defmodule ChessWeb.CoreComponents do
-  @moduledoc "Buttons, cards, badges and icons in the look of the TypeScript app's shadcn components."
-
   use Phoenix.Component
 
   @button_variants %{

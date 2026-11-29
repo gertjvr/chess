@@ -1,6 +1,4 @@
 defmodule ChessWeb.Presence do
-  @moduledoc "Tracks which seats have a live page open, so the opponent badge reads Online or Offline."
-
   use Phoenix.Presence, otp_app: :chess, pubsub_server: Chess.PubSub
 
   @spec topic(String.t()) :: String.t()

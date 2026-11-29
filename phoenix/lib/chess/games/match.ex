@@ -1,9 +1,4 @@
 defmodule Chess.Games.Match do
-  @moduledoc """
-  The rules of a two-player match over a `Chess.Games.Game` record: who sits where,
-  whose turn it is, and how the game ends. Pure functions; the Ash actions call them.
-  """
-
   alias Chess.Games.Game
   alias Chess.Rules
 

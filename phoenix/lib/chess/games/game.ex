@@ -1,9 +1,4 @@
 defmodule Chess.Games.Game do
-  @moduledoc """
-  One game. It stores facts only: who holds each seat, the moves in UCI, who resigned,
-  and the rematch it links to. `Chess.Games.Match` derives everything else.
-  """
-
   use Ash.Resource,
     otp_app: :chess,
     domain: Chess.Games,

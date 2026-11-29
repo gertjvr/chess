@@ -1,6 +1,4 @@
 defmodule ChessWeb.Layouts do
-  @moduledoc "The root document and the page shell every LiveView renders inside."
-
   use ChessWeb, :html
 
   alias Chess.Appearance.Preference

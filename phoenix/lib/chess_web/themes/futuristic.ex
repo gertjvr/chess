@@ -1,6 +1,4 @@
 defmodule ChessWeb.Themes.Futuristic do
-  @moduledoc "Neon geometric pieces on circuit-etched metal squares."
-
   alias ChessWeb.Themes
   alias ChessWeb.Themes.{Piece, Svg, Theme}
   alias ChessWeb.Themes.Piece.{Palette, Shape}
@@ -120,7 +118,8 @@ defmodule ChessWeb.Themes.Futuristic do
       Enum.map(0..(count - 1), fn i ->
         angle = rotation + i * 2 * :math.pi() / count
         r = if inner && rem(i, 2) == 1, do: inner, else: radius
-        "#{Svg.fixed(@c + r * :math.sin(angle), 2)} #{Svg.fixed(@c - r * :math.cos(angle), 2)}"
+
+        "#{Svg.js_fixed(@c + r * :math.sin(angle), 2)} #{Svg.js_fixed(@c - r * :math.cos(angle), 2)}"
       end)
 
     "M" <> Enum.join(points, " L") <> " Z"

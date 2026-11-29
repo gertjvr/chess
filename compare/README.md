@@ -1,12 +1,12 @@
 # TypeScript versus Elixir: the same chess game twice
 
-The repo holds one game built on two stacks. The TypeScript app (React, react-chessboard, chess.js, a Cloudflare Worker and a Durable Object) lives at the root and serves `chess.gertjvr.com`. The Elixir app (Phoenix LiveView, Ash, AshSqlite, and an Elixir rules engine with no external chess library) lives in `phoenix/` and serves `chess-v2.gertjvr.com` from the ideafix k3s node.
+The game was built twice. The TypeScript app (React, react-chessboard, chess.js, a Cloudflare Worker and a Durable Object) was removed from the repo after the rewrite. Its last commit is `45e7a9d`, and its final deploy still serves `chess.gertjvr.com`. The Elixir app (Phoenix LiveView, Ash, AshSqlite, and an Elixir rules engine with no external chess library) lives in `phoenix/` and serves `chess-v2.gertjvr.com` from the ideafix k3s node.
 
 The question this folder answers: how much of each codebase's correctness does the compiler alone guarantee?
 
 ## Behaviour
 
-Both apps pass the same browser journeys. `.claude/skills/verify-chess/scripts/drive.ts` drives each one in real Chrome as two or three players: invite and join, fool's mate, rematch with a spectator following, promotion, legal moves while in check, resign, spectating, appearance, and game not found. All nine pass against both apps. The driver differs from the TS-only version in two places: it waits for a pending LiveView click before counting move dots, and it accepts a `.dark` class on any element.
+Both apps pass the same browser journeys. `.claude/skills/verify-chess/scripts/drive.ts` drives each one in real Chrome as two or three players: invite and join, fool's mate, rematch with a spectator following, promotion, legal moves while in check, resign, spectating, appearance, and game not found. All nine passed against both apps before the TypeScript app was removed. The driver differs from the TS-only version in two places: it waits for a pending LiveView click before counting move dots, and it accepts a `.dark` class on any element.
 
 The Elixir rules engine replaces chess.js. Perft node counts match the published values for the start position, Kiwipete and CPW positions 3 to 5. In 2,000 random games (439,375 moves), every move gave the same SAN, FEN, outcome and UCI as chess.js 1.4.0.
 
@@ -73,8 +73,8 @@ The rules engine shows how far Elixir can go when the code is written for the ch
 ## Rerun
 
 ```sh
-elixir compare/compile_check.exs          # needs a clean src/, worker/ and phoenix/lib
-corepack pnpm exec tsx .claude/skills/verify-chess/scripts/drive.ts all http://localhost:4000
+elixir compare/compile_check.exs          # needs a clean phoenix/lib; checks out 45e7a9d for the TS side
+corepack pnpm drive all http://localhost:4000
 cd phoenix && mix test
 ```
 

@@ -6,14 +6,14 @@ This directory is the maintained source for verifying what Chess users can do. R
 
 - Launch with `../scripts/launch.sh 4173` and require `../scripts/doctor.sh 4173` to print `ok`.
 - No seed data. Each journey creates its own game.
-- Each player is a separate browser context. Never reuse one context for two players, because the player token lives in localStorage.
+- Each player is a separate browser context. Never reuse one context for two players, because the player's identity is a browser id in that context's session cookie.
 - Never drive an instance this run did not launch, and never drive production unless asked.
 
 ## Driving conventions
 
-- Run journeys with `corepack pnpm exec tsx ../scripts/drive.ts <journey>` from the repo root.
+- Run journeys with `corepack pnpm drive <journey>` from the repo root.
 - Prefer `[data-square]`, ARIA roles and names, and exact status text over CSS classes or coordinates.
-- Wait for status text such as `Your move` before acting. The server is authoritative and state arrives over the WebSocket.
+- Wait for status text such as `Your move` before acting. The server is authoritative and state arrives over the LiveView socket.
 
 ## Proof and skip reporting
 

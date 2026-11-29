@@ -1,54 +1,14 @@
 {
-  "name": "chess",
+  "name": "chess-verify",
   "private": true,
   "type": "module",
+  "description": "Browser journeys for the Phoenix chess app. The app itself needs no Node.",
   "scripts": {
-    "dev": "vite dev",
-    "build": "vite build",
-    "preview": "vite preview",
-    "typecheck": "tsc -b",
-    "lint": "oxlint --deny-warnings",
-    "test": "vitest run",
-    "smoke": "tsx scripts/smoke.ts",
-    "cf-typegen": "wrangler types",
-    "deploy": "vite build && wrangler deploy"
+    "drive": "tsx .claude/skills/verify-chess/scripts/drive.ts"
   },
   "packageManager": "pnpm@10.34.9",
-  "dependencies": {
-    "@fontsource-variable/geist": "^5.3.0",
-    "chess.js": "^1.4.0",
-    "class-variance-authority": "^0.7.1",
-    "clsx": "^2.1.1",
-    "lucide-react": "^1.83.0",
-    "radix-ui": "^1.8.1",
-    "react": "^19.3.1",
-    "react-chessboard": "^5.12.4",
-    "react-dom": "^19.3.1",
-    "tailwind-merge": "^3.7.1",
-    "zod": "^4.6.7"
-  },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "^1.70.2",
-    "@tailwindcss/vite": "^4.3.5",
-    "@types/node": "^26.6.11",
-    "@types/react": "^19.3.3",
-    "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.3.0",
-    "oxlint": "^1.95.0",
     "playwright": "^1.65.1",
-    "shadcn": "^4.23.1",
-    "tailwindcss": "^4.3.5",
-    "tsx": "^4.23.15",
-    "tw-animate-css": "^1.4.0",
-    "typescript": "^7.0.2",
-    "vite": "^8.4.0",
-    "vitest": "^5.1.2",
-    "wrangler": "^4.169.0"
-  },
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "esbuild",
-      "workerd"
-    ]
+    "tsx": "^4.23.15"
   }
 }

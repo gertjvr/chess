@@ -1,9 +1,4 @@
 defmodule ChessWeb.Themes do
-  @moduledoc """
-  The four board themes as server-rendered data: inline CSS strings for the
-  board, squares and notation, plus a complete SVG document per piece.
-  """
-
   alias ChessWeb.Themes.{Caveman, Classic, Futuristic, Medieval, Theme}
 
   @type id :: :classic | :futuristic | :caveman | :medieval

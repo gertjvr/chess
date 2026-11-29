@@ -39,8 +39,6 @@
   --radius-xl: calc(var(--radius) * 1.4);
 }
 
-/* Each token is a light-dark() pair, so the wrapper's color-scheme picks the side:
-   "light dark" follows the OS, which is what the System mode means. */
 :root {
   --background: light-dark(oklch(1 0 0), oklch(0.145 0 0));
   --foreground: light-dark(oklch(0.145 0 0), oklch(0.985 0 0));

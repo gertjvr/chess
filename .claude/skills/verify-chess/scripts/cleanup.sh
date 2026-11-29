@@ -2,7 +2,7 @@
 set -uo pipefail
 PORT="${1:-4173}"
 ROOT="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
-PIDFILE="$ROOT/.verify/run/preview-$PORT.pid"
+PIDFILE="$ROOT/.verify/run/server-$PORT.pid"
 [ -f "$PIDFILE" ] || { echo "nothing to clean on $PORT"; exit 0; }
 PID="$(cat "$PIDFILE")"
 if kill -0 "$PID" 2>/dev/null; then

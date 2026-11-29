@@ -1,6 +1,4 @@
 defmodule ChessWeb.MoveText do
-  @moduledoc "Plain-English move descriptions and piece glyphs for the move list."
-
   alias Chess.Rules.Move
 
   @spec glyph(Chess.Rules.color(), Chess.Rules.piece()) :: String.t()

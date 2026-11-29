@@ -1,6 +1,4 @@
 defmodule Chess.Games do
-  @moduledoc "Games between two players, watched by anyone with the link."
-
   use Ash.Domain, otp_app: :chess
 
   alias Chess.Games.{Game, Refused}
