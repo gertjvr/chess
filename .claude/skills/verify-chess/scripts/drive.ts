@@ -149,6 +149,16 @@ const journeys: Record<string, Journey> = {
     await ctx.step(players.black, 'black-sees-knight-promotion')
   },
 
+  async check(ctx) {
+    const players = await startGame(ctx)
+    await playLine(ctx, players, ['e2e4', 'f7f6', 'd1h5'])
+    await title(players.black, 'Your move')
+    await players.black.locator('[data-square="g7"]').click()
+    if (!(await hasMoveDot(players.black, 'g6'))) throw new Error('black in check selected g7 but g6 shows no dot')
+    if (await hasMoveDot(players.black, 'e8')) throw new Error('king in check counted as a legal-move dot on e8')
+    await ctx.step(players.black, 'black-in-check-blocks')
+  },
+
   async resign(ctx) {
     const { white, black } = await startGame(ctx)
     await white.getByRole('button', { name: 'Resign' }).click()
