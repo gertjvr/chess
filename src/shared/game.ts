@@ -20,7 +20,9 @@ export type GameRecord = {
 export type Promotion = 'q' | 'r' | 'b' | 'n'
 export type MoveInput = { from: Square; to: Square; promotion?: Promotion }
 
-export type Result<E extends string> = { ok: true; record: GameRecord } | { ok: false; error: E }
+export type Result<E extends string = never> =
+  | { ok: true; record: GameRecord }
+  | ([E] extends [never] ? never : { ok: false; error: E })
 
 export type PlayError = 'not-a-player' | 'not-started' | 'game-over'
 export type MoveError = PlayError | 'not-your-turn' | 'illegal-move'
@@ -54,14 +56,14 @@ export function colorOf(record: GameRecord, token: string): Color | 'spectator' 
   return COLORS.find((c) => record.seats[c]?.token === token) ?? 'spectator'
 }
 
-export function createGame(id: string, creatorToken: string, creatorColor: Color, now: number): Result<never> {
+export function createGame(id: string, creatorToken: string, creatorColor: Color, now: number): Result {
   const seats: GameRecord['seats'] = { w: null, b: null }
   seats[creatorColor] = { token: creatorToken }
   const chess = new Chess()
   return { ok: true, record: { id, createdAt: now, pgn: chess.pgn(), seats, status: deriveStatus({ seats, chess }) } }
 }
 
-export function joinGame(record: GameRecord, token: string): Result<never> {
+export function joinGame(record: GameRecord, token: string): Result {
   const open = COLORS.find((c) => record.seats[c] === null)
   if (colorOf(record, token) !== 'spectator' || !open) return { ok: true, record }
   const seats = { ...record.seats, [open]: { token } }
