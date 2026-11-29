@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Chess } from 'chess.js'
-import { Check, Copy, Flag, Loader2, Plus, WifiOff } from 'lucide-react'
+import { Check, Copy, Flag, Loader2, Plus, RotateCcw, WifiOff } from 'lucide-react'
 import { GameBoard } from '@/components/game-board'
 import {
   AlertDialog,
@@ -17,11 +17,11 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { navigate } from '@/lib/router'
-import { tokenFor } from '@/lib/token'
+import { saveToken, tokenFor } from '@/lib/token'
 import { useGame, type Connection } from '@/lib/use-game'
 import { describeMove, PIECE_GLYPH } from '@/lib/describe-move'
 import { cn } from '@/lib/utils'
-import { loadPosition, opponent, type Color, type MoveInput, type OverReason } from '@/shared/game'
+import { loadPosition, opponent, type Color, type MoveInput, type OverReason, type Rematch } from '@/shared/game'
 import type { ErrorCode, PublicGameView } from '@/shared/protocol'
 
 const COLOR_NAME: Record<Color, string> = { w: 'White', b: 'Black' }
@@ -40,6 +40,7 @@ const ERROR_TEXT: Record<ErrorCode, string> = {
   'not-your-turn': 'It is not your turn.',
   'not-started': 'Waiting for your opponent to join.',
   'game-over': 'The game is over.',
+  'not-finished': 'The game is not over yet.',
   'not-a-player': 'Spectators cannot move.',
   'not-joined': 'Still connecting. Try again.',
   'bad-message': 'Something went wrong. Try again.',
@@ -105,13 +106,14 @@ export function GamePage({ id }: { id: string }) {
 
   return (
     <Shell connection={connection}>
-      <Game view={view} send={send} move={move} error={error} pending={pending} connection={connection} />
+      <Game view={view} token={token} send={send} move={move} error={error} pending={pending} connection={connection} />
     </Shell>
   )
 }
 
 type GameProps = {
   view: PublicGameView
+  token: string
   send: ReturnType<typeof useGame>['send']
   move: ReturnType<typeof useGame>['move']
   error: ErrorCode | null
@@ -119,7 +121,7 @@ type GameProps = {
   connection: Connection
 }
 
-function Game({ view, send, move, error, pending, connection }: GameProps) {
+function Game({ view, token, send, move, error, pending, connection }: GameProps) {
   const chess = useMemo(() => loadPosition(view.pgn), [view.pgn])
   const you = view.you
   const orientation: Color = you === 'b' ? 'b' : 'w'
@@ -137,10 +139,30 @@ function Game({ view, send, move, error, pending, connection }: GameProps) {
   }
 
   const [reviewing, setReviewing] = useState(false)
+  const [requested, setRequested] = useState(false)
+  const rematch = view.rematch
+
+  function joinRematch(id: string) {
+    if (you !== 'spectator') saveToken(id, token)
+    navigate(`/g/${id}`)
+  }
+
+  useEffect(() => {
+    if (requested && rematch) joinRematch(rematch.id)
+  }, [requested, rematch?.id])
   const status = describe(view, chess)
   const isPlayer = you !== 'spectator'
   const canResign = isPlayer && view.status.kind === 'active'
   const isOver = view.status.kind === 'over'
+  const endActions = (
+    <EndActions
+      you={you}
+      rematch={rematch}
+      starting={requested && !error}
+      onRematch={() => setRequested(send({ type: 'rematch' }))}
+      onJoin={() => rematch && joinRematch(rematch.id)}
+    />
+  )
 
   return (
     <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_18rem] md:items-start lg:grid-cols-[minmax(0,1fr)_20rem]">
@@ -161,7 +183,9 @@ function Game({ view, send, move, error, pending, connection }: GameProps) {
               detail={status.detail}
               explanation={explain(view.status, you)}
               onReview={() => setReviewing(true)}
-            />
+            >
+              {endActions}
+            </GameOverOverlay>
           )}
         </div>
         <PlayerStrip view={view} color={orientation} />
@@ -177,7 +201,7 @@ function Game({ view, send, move, error, pending, connection }: GameProps) {
             <CardContent className="flex flex-col gap-3">
               {error && <p className="text-destructive text-sm">{ERROR_TEXT[error]}</p>}
               {canResign && <ResignButton onResign={() => send({ type: 'resign' })} />}
-              {isOver && <NewGameButton />}
+              {isOver && endActions}
             </CardContent>
           )}
         </Card>
@@ -337,11 +361,53 @@ function MoveList({ chess }: { chess: Chess }) {
   )
 }
 
-function NewGameButton() {
+function NewGameButton({ variant }: { variant?: 'outline' }) {
   return (
-    <Button onClick={() => navigate('/')}>
+    <Button variant={variant} onClick={() => navigate('/')}>
       <Plus /> New game
     </Button>
+  )
+}
+
+function EndActions({
+  you,
+  rematch,
+  starting,
+  onRematch,
+  onJoin,
+}: {
+  you: Color | 'spectator'
+  rematch: Rematch | undefined
+  starting: boolean
+  onRematch: () => void
+  onJoin: () => void
+}) {
+  if (you === 'spectator') return rematch ? <Button onClick={onJoin}>Watch the rematch</Button> : <NewGameButton />
+  if (starting) {
+    return (
+      <Button disabled>
+        <Loader2 className="animate-spin" /> Starting rematch…
+      </Button>
+    )
+  }
+  if (rematch) {
+    return (
+      <>
+        {rematch.by !== you && <p className="text-sm font-medium">Your opponent wants a rematch.</p>}
+        <Button onClick={onJoin}>
+          <RotateCcw /> Play rematch
+        </Button>
+        <NewGameButton variant="outline" />
+      </>
+    )
+  }
+  return (
+    <>
+      <Button onClick={onRematch}>
+        <RotateCcw /> Rematch
+      </Button>
+      <NewGameButton variant="outline" />
+    </>
   )
 }
 
@@ -350,11 +416,13 @@ function GameOverOverlay({
   detail,
   explanation,
   onReview,
+  children,
 }: {
   title: string
   detail?: string
   explanation: string
   onReview: () => void
+  children: ReactNode
 }) {
   return (
     <div className="absolute inset-0 z-20 flex items-center justify-center rounded-lg bg-black/45 p-4 backdrop-blur-[1px]">
@@ -364,7 +432,7 @@ function GameOverOverlay({
         {detail && <p className="text-muted-foreground text-sm">{detail}</p>}
         <p className="mt-3 text-sm">{explanation}</p>
         <div className="mt-4 flex flex-col gap-2">
-          <NewGameButton />
+          {children}
           <Button variant="ghost" onClick={onReview}>
             See the final position
           </Button>
