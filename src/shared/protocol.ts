@@ -1,6 +1,6 @@
 import type { Square } from 'chess.js'
 import { z } from 'zod'
-import type { Color, GameRecord, MoveError, PlayError } from './game'
+import type { Color, GameRecord, MoveError, PlayError, RematchError } from './game'
 
 const square = z.custom<Square>((v) => typeof v === 'string' && /^[a-h][1-8]$/.test(v))
 
@@ -13,6 +13,7 @@ export const ClientMsg = z.discriminatedUnion('type', [
     promotion: z.enum(['q', 'r', 'b', 'n']).optional(),
   }),
   z.object({ type: z.literal('resign') }),
+  z.object({ type: z.literal('rematch') }),
 ])
 export type ClientMsg = z.infer<typeof ClientMsg>
 
@@ -28,7 +29,7 @@ export type PublicGameView = Omit<GameRecord, 'seats'> & {
   connected: Record<Color, boolean>
 }
 
-export type ErrorCode = MoveError | PlayError | 'bad-message' | 'not-joined'
+export type ErrorCode = MoveError | PlayError | RematchError | 'bad-message' | 'not-joined'
 
 export type ServerMsg = { type: 'state'; view: PublicGameView } | { type: 'error'; code: ErrorCode }
 

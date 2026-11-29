@@ -65,7 +65,9 @@ export function GameBoard({ position, displayFen, orientation, playerColor, inte
     if (king) squareStyles[king] = CHECK
   }
   if (selected) squareStyles[selected] = SELECTED
+  const targetKinds: Partial<Record<Square, 'quiet' | 'capture'>> = {}
   for (const move of targets) {
+    targetKinds[move.to] = move.captured ? 'capture' : 'quiet'
     squareStyles[move.to] = move.captured ? captureTarget(theme.targetColor) : quietTarget(theme.targetColor)
   }
 
@@ -80,6 +82,14 @@ export function GameBoard({ position, displayFen, orientation, playerColor, inte
           allowDrawingArrows: true,
           squareStyles,
           pieces: theme.pieces,
+          squareRenderer: ({ square, children }) => (
+            <div
+              data-move-target={targetKinds[square as Square]}
+              style={{ width: '100%', height: '100%', ...squareStyles[square] }}
+            >
+              {children}
+            </div>
+          ),
           boardStyle: { borderRadius: '0.5rem', overflow: 'hidden', ...theme.boardStyle },
           lightSquareStyle: theme.lightSquareStyle,
           darkSquareStyle: theme.darkSquareStyle,

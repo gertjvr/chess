@@ -1,6 +1,17 @@
 import { DurableObject } from 'cloudflare:workers'
-import { applyMove, colorOf, COLORS, createGame, joinGame, resign, type Color, type GameRecord } from '../src/shared/game'
+import {
+  applyMove,
+  colorOf,
+  COLORS,
+  createRematch,
+  joinGame,
+  planRematch,
+  resign,
+  type Color,
+  type GameRecord,
+} from '../src/shared/game'
 import { ClientMsg, toPublicView, type ErrorCode, type ServerMsg } from '../src/shared/protocol'
+import { newGameId, room } from './rooms'
 
 export const GAME_TTL_MS = 3 * 24 * 60 * 60 * 1000
 
@@ -9,10 +20,9 @@ const RECORD_KEY = 'record'
 type Attachment = { token: string; color: Color | 'spectator' } | null
 
 export class GameRoom extends DurableObject<Env> {
-  async init(id: string, token: string, color: Color): Promise<boolean> {
+  async init(record: GameRecord): Promise<boolean> {
     if (await this.load()) return false
-    const created = createGame(id, token, color, Date.now())
-    await this.save(created.record)
+    await this.save(record)
     return true
   }
 
@@ -41,6 +51,7 @@ export class GameRoom extends DurableObject<Env> {
 
     const attachment = ws.deserializeAttachment() as Attachment
     if (!attachment) return send(ws, { type: 'error', code: 'not-joined' })
+    if (msg.type === 'rematch') return this.rematch(ws, attachment.token)
     const result =
       msg.type === 'move'
         ? applyMove(record, attachment.token, { from: msg.from, to: msg.to, promotion: msg.promotion })
@@ -48,6 +59,23 @@ export class GameRoom extends DurableObject<Env> {
     if (!result.ok) return sendError(ws, result.error)
     await this.save(result.record)
     this.broadcast(result.record)
+  }
+
+  private rematch(ws: WebSocket, token: string): Promise<void> {
+    return this.ctx.blockConcurrencyWhile(() => this.linkRematch(ws, token))
+  }
+
+  private async linkRematch(ws: WebSocket, token: string): Promise<void> {
+    const record = await this.load()
+    if (!record) return ws.close(1001, 'Game expired')
+    if (record.rematch) return this.broadcast(record)
+    const plan = planRematch(record, token)
+    if (!plan.ok) return sendError(ws, plan.error)
+    const id = newGameId()
+    if (!(await room(this.env, id).init(createRematch(id, plan.seats, Date.now())))) return sendError(ws, 'bad-message')
+    const linked = { ...record, rematch: { id, by: plan.by } }
+    await this.save(linked)
+    this.broadcast(linked)
   }
 
   async webSocketClose(ws: WebSocket, code: number, reason: string): Promise<void> {

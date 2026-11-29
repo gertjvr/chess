@@ -25,9 +25,8 @@ async function title(page: Page, text: string): Promise<void> {
   await page.getByText(text, { exact: true }).first().waitFor({ timeout: 10_000 })
 }
 
-// react-chessboard paints legal-move dots on a child of the square, not on the square itself.
 async function hasMoveDot(page: Page, square: string): Promise<boolean> {
-  return (await page.locator(`[data-square="${square}"] [style*="radial-gradient"]`).count()) > 0
+  return (await page.locator(`[data-square="${square}"] [data-move-target]`).count()) > 0
 }
 
 async function createGame(ctx: Ctx, color: 'White' | 'Black' | 'Random'): Promise<{ page: Page; url: string }> {
@@ -98,9 +97,43 @@ const journeys: Record<string, Journey> = {
     await players.black.locator('[data-square="h4"]').click()
     await title(players.black, 'You won')
     await title(players.white, 'You lost')
+    const overlay = players.white.getByRole('dialog', { name: 'Game over' })
+    await overlay.getByText('Your king is under attack and has no move that escapes.').waitFor()
+    await players.black.getByRole('dialog', { name: 'Game over' }).getByText("Your opponent's king").waitFor()
     await ctx.step(players.white, 'white-lost')
     await ctx.step(players.black, 'black-won')
     await players.white.getByText('Qh4#').waitFor()
+    await players.white.getByText('Queen d8 to h4, checkmate').waitFor()
+    await overlay.getByRole('button', { name: 'See the final position' }).click()
+    await overlay.waitFor({ state: 'detached' })
+    await ctx.step(players.white, 'white-reviews-final-position')
+    await players.white.getByRole('button', { name: 'New game' }).click()
+    await players.white.getByRole('button', { name: 'Create game' }).waitFor()
+    await ctx.step(players.white, 'white-back-home')
+  },
+
+  async rematch(ctx) {
+    const players = await startGame(ctx)
+    await playLine(ctx, players, ['f2f3', 'e7e5', 'g2g4'])
+    await title(players.black, 'Your move')
+    await players.black.locator('[data-square="d8"]').click()
+    await players.black.locator('[data-square="h4"]').click()
+    await title(players.black, 'You won')
+    const finished = players.black.url()
+    await players.black.getByRole('dialog', { name: 'Game over' }).getByRole('button', { name: 'Rematch' }).click()
+    await players.black.waitForURL((url) => url.href !== finished)
+    await title(players.black, 'Your move')
+    await ctx.step(players.black, 'winner-starts-rematch-as-white')
+    const overlay = players.white.getByRole('dialog', { name: 'Game over' })
+    await overlay.getByText('Your opponent wants a rematch.').waitFor()
+    await ctx.step(players.white, 'loser-sees-rematch-offer')
+    await overlay.getByRole('button', { name: 'Play rematch' }).click()
+    await players.white.waitForURL(players.black.url())
+    await title(players.white, 'Their move')
+    await players.black.getByText('Online').waitFor()
+    await play(players.black, 'e2', 'e4')
+    await players.white.getByText('Pawn e2 to e4').waitFor()
+    await ctx.step(players.white, 'loser-plays-black-in-rematch')
   },
 
   async promotion(ctx) {
@@ -114,6 +147,16 @@ const journeys: Record<string, Journey> = {
     await players.white.getByRole('button', { name: 'Promote to knight' }).click()
     await players.black.getByText('gxh8=N').waitFor()
     await ctx.step(players.black, 'black-sees-knight-promotion')
+  },
+
+  async check(ctx) {
+    const players = await startGame(ctx)
+    await playLine(ctx, players, ['e2e4', 'f7f6', 'd1h5'])
+    await title(players.black, 'Your move')
+    await players.black.locator('[data-square="g7"]').click()
+    if (!(await hasMoveDot(players.black, 'g6'))) throw new Error('black in check selected g7 but g6 shows no dot')
+    if (await hasMoveDot(players.black, 'e8')) throw new Error('king in check counted as a legal-move dot on e8')
+    await ctx.step(players.black, 'black-in-check-blocks')
   },
 
   async resign(ctx) {
