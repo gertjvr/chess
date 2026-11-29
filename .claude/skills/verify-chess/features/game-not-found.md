@@ -6,11 +6,11 @@ A link to a game that never existed or has expired shows a clear message and a w
 
 - `missing-message` shows `Game not found`.
 - `missing-home` returns home with `Start a new game`.
-- `missing-expired` shows the same state after a game expires three days after its last move.
+- `missing-expired` shows the same state after a game expires three days after its last state change (create, join, move, resign, or rematch).
 
 ## How to get to it (user POV)
 
-- Open a mistyped `/g/<id>` link.
+- Open a `/g/<id>` link whose id is alphanumeric but unknown. A path that fails the route, such as `/g/abc-def` or `/nope`, shows the home page instead.
 - Open an old link after the game expired.
 
 ## Driving it with drive.ts

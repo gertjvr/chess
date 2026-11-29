@@ -32,4 +32,5 @@ Each feature file starts with an H1 and one paragraph of user-visible behavior, 
 - [Resign](./resign.md) covers the confirm dialog and the result on both sides.
 - [Spectate](./spectate.md) covers a third visitor's read-only view.
 - [Game not found](./game-not-found.md) covers unknown or expired game links.
-- [Rematch](./rematch.md) covers starting a rematch after a game ends and the opponent joining it.
+- [Rematch](./rematch.md) covers starting a rematch after a game ends, the opponent joining it, and a spectator following it.
+- [Appearance](./appearance.md) covers the per-browser color mode and board theme menu.

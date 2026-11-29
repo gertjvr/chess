@@ -4,16 +4,16 @@ A player picks a color, creates a game, and lands on its page waiting for an opp
 
 ## Sub-features
 
-- `create-color` chooses White, Black, or Random before creating.
-- `create-waiting` shows `Waiting for your opponent`, the `Invite a friend` card, and `Not joined` for the opponent.
+- `create-color` chooses `White`, `Random`, or `Black` (in that order) before creating. `Random` is selected by default.
+- `create-waiting` shows `Waiting for your opponent`, the `Invite a friend` card, and `Not joined` for the opponent. The invite card disappears once someone joins.
 - `invite-join` seats the second visitor in the open color and starts the game for both.
 - `invite-orientation` flips the board for the Black player.
-- `invite-copy` copies the game URL with `Copy invite link`.
+- `invite-copy` copies the game URL with `Copy invite link`, which reads `Copied` for two seconds.
 
 ## How to get to it (user POV)
 
 - Open `/`, pick a color in `Your color`, choose `Create game`.
-- Open a `/g/<id>` link someone shared.
+- Open a `/g/<id>` link someone shared. Any browser context without a token for that game takes the open seat, including the creator's own private window.
 
 ## Driving it with drive.ts
 
@@ -29,5 +29,6 @@ Preconditions:
 ## Gotchas
 
 - `invite-copy` has no journey. Clipboard writes need a granted clipboard permission in the context. Report it unverified until a journey covers it.
-- `Black` and `Random` creation have no journey. The `White` path does not prove them.
+- `Black` and `Random` creation have no journey. The `White` path does not prove them. Clicking `Create game` without choosing a color creates a `Random` game.
+- A failed create shows `Could not create a game. Try again.`. No journey forces that failure.
 - The creator alone is in `waiting`, so the board is not interactive yet. A check for dots before the second player joins proves nothing.
