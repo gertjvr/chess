@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Chess } from 'chess.js'
 import { Check, Copy, Flag, Loader2, Plus, RotateCcw, WifiOff } from 'lucide-react'
 import { AppearanceMenu } from '@/components/appearance-menu'
@@ -89,7 +89,8 @@ function explain(status: Over, you: Color | 'spectator'): string {
 
 export function GamePage({ id }: { id: string }) {
   const token = useMemo(() => tokenFor(id), [id])
-  const { view, connection, error, unconfirmedMove, send, move } = useGame(id, token)
+  const game = useGame(id, token)
+  const { view, connection } = game
 
   if (connection === 'missing' || !view) {
     return (
@@ -107,20 +108,12 @@ export function GamePage({ id }: { id: string }) {
 
   return (
     <Shell connection={connection}>
-      <Game view={view} token={token} send={send} move={move} error={error} unconfirmedMove={unconfirmedMove} connection={connection} />
+      <Game {...game} view={view} token={token} />
     </Shell>
   )
 }
 
-type GameProps = {
-  view: PublicGameView
-  token: string
-  send: ReturnType<typeof useGame>['send']
-  move: ReturnType<typeof useGame>['move']
-  error: ErrorCode | null
-  unconfirmedMove: ReturnType<typeof useGame>['unconfirmedMove']
-  connection: Connection
-}
+type GameProps = ReturnType<typeof useGame> & { view: PublicGameView; token: string }
 
 function joinRematch(id: string, you: Color | 'spectator', token: string) {
   if (you !== 'spectator') saveToken(id, token)
@@ -328,13 +321,13 @@ function ResignButton({ onResign }: { onResign: () => void }) {
   )
 }
 
+function scrollListToEnd(newest: HTMLLIElement | null) {
+  const list = newest?.parentElement
+  if (list) list.scrollTop = list.scrollHeight
+}
+
 function MoveList({ chess }: { chess: Chess }) {
   const history = chess.history({ verbose: true })
-  const list = useRef<HTMLOListElement>(null)
-  useEffect(() => {
-    if (list.current) list.current.scrollTop = list.current.scrollHeight
-    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- scroll to the newest move only when one is added
-  }, [history.length])
 
   return (
     <Card size="sm">
@@ -345,9 +338,9 @@ function MoveList({ chess }: { chess: Chess }) {
         {history.length === 0 ? (
           <p className="text-muted-foreground text-sm">No moves yet.</p>
         ) : (
-          <ol ref={list} className="flex max-h-72 flex-col gap-1 overflow-y-auto text-sm">
+          <ol className="flex max-h-72 flex-col gap-1 overflow-y-auto text-sm">
             {history.map((move, i) => (
-              <li key={i} className="flex items-baseline gap-2">
+              <li key={i} ref={i === history.length - 1 ? scrollListToEnd : undefined} className="flex items-baseline gap-2">
                 <span className="text-muted-foreground w-6 shrink-0 text-right tabular-nums">
                   {i % 2 === 0 ? `${i / 2 + 1}.` : ''}
                 </span>

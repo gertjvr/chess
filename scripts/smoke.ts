@@ -56,7 +56,6 @@ async function view(client: Client, predicate: (view: PublicGameView) => boolean
   return msg.view
 }
 
-// Node's fetch refuses an Upgrade header, so probe with a plain GET.
 const missing = await fetch(`${BASE}/api/games/zzzzzzzzzz/ws`)
 assert.equal(missing.status, 404, 'unknown game id returns 404')
 await assert.rejects(connect('zzzzzzzzzz', randomUUID()), 'WebSocket to unknown game fails')

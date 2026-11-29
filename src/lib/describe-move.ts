@@ -1,6 +1,6 @@
 import type { Color, Move, PieceSymbol } from 'chess.js'
 
-const PIECE_NAME: Record<PieceSymbol, string> = {
+export const PIECE_NAME: Record<PieceSymbol, string> = {
   p: 'pawn',
   n: 'knight',
   b: 'bishop',

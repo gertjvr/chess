@@ -1,6 +1,6 @@
 import { createGame, type Color } from '../src/shared/game'
 import { CreateGameBody } from '../src/shared/protocol'
-import { newGameId, room } from './rooms'
+import { createRoom, room } from './rooms'
 
 export { GameRoom } from './game-room'
 
@@ -10,10 +10,7 @@ async function handleCreate(request: Request, env: Env): Promise<Response> {
   const body = CreateGameBody.safeParse(await request.json().catch(() => undefined))
   if (!body.success) return Response.json({ error: 'bad-request' }, { status: 400 })
   const color: Color = body.data.color === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : body.data.color
-  const id = newGameId()
-  if (!(await room(env, id).init(createGame(id, body.data.token, color, Date.now()).record))) {
-    return Response.json({ error: 'id-collision' }, { status: 503 })
-  }
+  const id = await createRoom(env, (gameId) => createGame(gameId, body.data.token, color, Date.now()))
   return Response.json({ id }, { status: 201 })
 }
 

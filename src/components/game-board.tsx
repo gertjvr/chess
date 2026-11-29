@@ -2,7 +2,8 @@ import { createContext, use, useState, type CSSProperties, type ReactNode } from
 import type { Chess, Square } from 'chess.js'
 import { Chessboard } from 'react-chessboard'
 import { usePreferences } from '@/lib/preferences'
-import type { Color, MoveInput, Promotion } from '@/shared/game'
+import { PROMOTIONS, type Color, type MoveInput } from '@/shared/game'
+import { PIECE_NAME } from '@/lib/describe-move'
 import { BOARD_THEMES } from '@/themes'
 
 type Selection =
@@ -20,8 +21,6 @@ type Props = {
   interactive: boolean
   onMove: (move: MoveInput) => void
 }
-
-const PROMOTIONS: Promotion[] = ['q', 'r', 'b', 'n']
 
 const LAST_MOVE: CSSProperties = { backgroundColor: 'rgba(255, 214, 10, 0.4)' }
 const SELECTED: CSSProperties = { backgroundColor: 'rgba(255, 214, 10, 0.6)' }
@@ -143,7 +142,7 @@ export function GameBoard({ position, displayFen, orientation, playerColor, inte
                 <button
                   key={piece}
                   type="button"
-                  aria-label={`Promote to ${{ q: 'queen', r: 'rook', b: 'bishop', n: 'knight' }[piece]}`}
+                  aria-label={`Promote to ${PIECE_NAME[piece]}`}
                   className="hover:bg-muted focus-visible:ring-ring/50 size-16 rounded-lg p-1 outline-none focus-visible:ring-3 sm:size-20"
                   onClick={() => {
                     onMove({ from: selection.from, to: selection.to, promotion: piece })

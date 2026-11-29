@@ -48,9 +48,7 @@ export function setPreferences(patch: Partial<Preferences>) {
   current = { ...getPreferences(), ...patch }
   try {
     localStorage.setItem(PREFERENCES_KEY, JSON.stringify(current))
-  } catch {
-    // Private mode or a full quota still gets the choice for this page's lifetime.
-  }
+  } catch {}
   notify()
 }
 

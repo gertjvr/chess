@@ -1,6 +1,6 @@
 import type { Square } from 'chess.js'
 import { z } from 'zod'
-import type { Color, GameRecord, MoveError, PlayError, RematchError } from './game'
+import { PROMOTIONS, type Color, type GameRecord, type MoveError, type PlayError, type RematchError } from './game'
 
 const square = z.custom<Square>((v) => typeof v === 'string' && /^[a-h][1-8]$/.test(v))
 
@@ -10,7 +10,7 @@ export const ClientMsg = z.discriminatedUnion('type', [
     type: z.literal('move'),
     from: square,
     to: square,
-    promotion: z.enum(['q', 'r', 'b', 'n']).optional(),
+    promotion: z.enum(PROMOTIONS).optional(),
   }),
   z.object({ type: z.literal('resign') }),
   z.object({ type: z.literal('rematch') }),
