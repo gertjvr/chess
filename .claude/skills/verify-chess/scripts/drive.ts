@@ -98,9 +98,19 @@ const journeys: Record<string, Journey> = {
     await players.black.locator('[data-square="h4"]').click()
     await title(players.black, 'You won')
     await title(players.white, 'You lost')
+    const overlay = players.white.getByRole('dialog', { name: 'Game over' })
+    await overlay.getByText('Your king is under attack and has no move that escapes.').waitFor()
+    await players.black.getByRole('dialog', { name: 'Game over' }).getByText("Your opponent's king").waitFor()
     await ctx.step(players.white, 'white-lost')
     await ctx.step(players.black, 'black-won')
     await players.white.getByText('Qh4#').waitFor()
+    await players.white.getByText('Queen d8 to h4, checkmate').waitFor()
+    await overlay.getByRole('button', { name: 'See the final position' }).click()
+    await overlay.waitFor({ state: 'detached' })
+    await ctx.step(players.white, 'white-reviews-final-position')
+    await players.white.getByRole('button', { name: 'New game' }).click()
+    await players.white.getByRole('button', { name: 'Create game' }).waitFor()
+    await ctx.step(players.white, 'white-back-home')
   },
 
   async promotion(ctx) {
