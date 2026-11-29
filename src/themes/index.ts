@@ -10,6 +10,7 @@ import {
 import type { BoardThemeId } from '@/lib/preferences'
 import { caveman } from '@/themes/caveman'
 import { futuristic } from '@/themes/futuristic'
+import { medieval } from '@/themes/medieval'
 
 export type BoardTheme = {
   label: string
@@ -35,4 +36,4 @@ const classic: BoardTheme = {
   pieces: defaultPieces,
 }
 
-export const BOARD_THEMES: Record<BoardThemeId, BoardTheme> = { classic, futuristic, caveman }
+export const BOARD_THEMES: Record<BoardThemeId, BoardTheme> = { classic, futuristic, caveman, medieval }

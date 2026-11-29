@@ -72,7 +72,7 @@ export function AppearanceMenu() {
             orientation="horizontal"
             value={preferences.boardTheme}
             onValueChange={(value) => setPreferences({ boardTheme: value as BoardThemeId })}
-            className="grid grid-cols-3 gap-2"
+            className="grid grid-cols-4 gap-1.5"
           >
             {BOARD_THEME_IDS.map((id) => (
               <RadioGroup.Item

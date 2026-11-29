@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { z } from 'zod'
 
-export const BOARD_THEME_IDS = ['classic', 'futuristic', 'caveman'] as const
+export const BOARD_THEME_IDS = ['classic', 'futuristic', 'caveman', 'medieval'] as const
 export type BoardThemeId = (typeof BOARD_THEME_IDS)[number]
 
 export const COLOR_MODES = ['system', 'light', 'dark'] as const
