@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Chess } from 'chess.js'
-import { Check, Copy, Flag, Loader2, WifiOff } from 'lucide-react'
+import { Check, Copy, Flag, Loader2, Plus, WifiOff } from 'lucide-react'
 import { GameBoard } from '@/components/game-board'
 import {
   AlertDialog,
@@ -19,6 +19,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { navigate } from '@/lib/router'
 import { tokenFor } from '@/lib/token'
 import { useGame, type Connection } from '@/lib/use-game'
+import { describeMove, PIECE_GLYPH } from '@/lib/describe-move'
 import { cn } from '@/lib/utils'
 import { loadPosition, opponent, type Color, type MoveInput, type OverReason } from '@/shared/game'
 import type { ErrorCode, PublicGameView } from '@/shared/protocol'
@@ -61,6 +62,27 @@ function describe(view: PublicGameView, chess: Chess): { title: string; detail?:
   const winner: Color = status.result === '1-0' ? 'w' : 'b'
   if (you === 'spectator') return { title: `${COLOR_NAME[winner]} wins`, detail }
   return { title: winner === you ? 'You won' : 'You lost', detail }
+}
+
+type Over = Extract<PublicGameView['status'], { kind: 'over' }>
+
+function explain(status: Over, you: Color | 'spectator'): string {
+  const loser: Color = status.result === '1-0' ? 'b' : 'w'
+  const loserName = you === loser ? 'Your' : you === 'spectator' ? `${COLOR_NAME[loser]}'s` : "Your opponent's"
+  switch (status.reason) {
+    case 'checkmate':
+      return `${loserName} king is under attack and has no move that escapes.`
+    case 'resign':
+      return you === loser ? 'You resigned.' : you === 'spectator' ? `${COLOR_NAME[loser]} resigned.` : 'Your opponent resigned.'
+    case 'stalemate':
+      return 'The player to move has no legal move but is not in check, so nobody wins.'
+    case 'threefold':
+      return 'The same position came up three times, so nobody wins.'
+    case 'insufficient':
+      return 'Neither side has enough pieces left to checkmate, so nobody wins.'
+    case 'fifty-move':
+      return 'Fifty moves each went by with no capture or pawn move, so nobody wins.'
+  }
 }
 
 export function GamePage({ id }: { id: string }) {
@@ -114,22 +136,34 @@ function Game({ view, send, move, error, pending, connection }: GameProps) {
     move(input, preview.fen())
   }
 
+  const [reviewing, setReviewing] = useState(false)
   const status = describe(view, chess)
   const isPlayer = you !== 'spectator'
   const canResign = isPlayer && view.status.kind === 'active'
+  const isOver = view.status.kind === 'over'
 
   return (
     <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_18rem] md:items-start lg:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="mx-auto flex w-full max-w-[min(100%,calc(100svh-10rem))] flex-col gap-2 md:max-w-[min(100%,calc(100svh-9rem))]">
         <PlayerStrip view={view} color={opponent(orientation)} />
-        <GameBoard
-          position={chess}
-          displayFen={pending?.fen ?? chess.fen()}
-          orientation={orientation}
-          playerColor={you}
-          interactive={interactive}
-          onMove={tryMove}
-        />
+        <div className="relative">
+          <GameBoard
+            position={chess}
+            displayFen={pending?.fen ?? chess.fen()}
+            orientation={orientation}
+            playerColor={you}
+            interactive={interactive}
+            onMove={tryMove}
+          />
+          {view.status.kind === 'over' && !reviewing && (
+            <GameOverOverlay
+              title={status.title}
+              detail={status.detail}
+              explanation={explain(view.status, you)}
+              onReview={() => setReviewing(true)}
+            />
+          )}
+        </div>
         <PlayerStrip view={view} color={orientation} />
       </div>
 
@@ -139,10 +173,11 @@ function Game({ view, send, move, error, pending, connection }: GameProps) {
             <CardTitle className="text-xl">{status.title}</CardTitle>
             {status.detail && <CardDescription>{status.detail}</CardDescription>}
           </CardHeader>
-          {(error || canResign) && (
+          {(error || canResign || isOver) && (
             <CardContent className="flex flex-col gap-3">
               {error && <p className="text-destructive text-sm">{ERROR_TEXT[error]}</p>}
               {canResign && <ResignButton onResign={() => send({ type: 'resign' })} />}
+              {isOver && <NewGameButton />}
             </CardContent>
           )}
         </Card>
@@ -265,17 +300,11 @@ function ResignButton({ onResign }: { onResign: () => void }) {
 }
 
 function MoveList({ chess }: { chess: Chess }) {
-  const history = chess.history()
+  const history = chess.history({ verbose: true })
   const list = useRef<HTMLOListElement>(null)
   useEffect(() => {
     if (list.current) list.current.scrollTop = list.current.scrollHeight
   }, [history.length])
-
-  const rows = Array.from({ length: Math.ceil(history.length / 2) }, (_, i) => ({
-    n: i + 1,
-    white: history[i * 2],
-    black: history[i * 2 + 1],
-  }))
 
   return (
     <Card size="sm">
@@ -283,21 +312,65 @@ function MoveList({ chess }: { chess: Chess }) {
         <CardTitle>Moves</CardTitle>
       </CardHeader>
       <CardContent>
-        {rows.length === 0 ? (
+        {history.length === 0 ? (
           <p className="text-muted-foreground text-sm">No moves yet.</p>
         ) : (
-          <ol ref={list} className="grid max-h-64 grid-cols-[2.5rem_1fr_1fr] gap-y-0.5 overflow-y-auto font-mono text-sm">
-            {rows.map((row) => (
-              <li key={row.n} className="contents">
-                <span className="text-muted-foreground">{row.n}.</span>
-                <span>{row.white}</span>
-                <span>{row.black ?? ''}</span>
+          <ol ref={list} className="flex max-h-72 flex-col gap-1 overflow-y-auto text-sm">
+            {history.map((move, i) => (
+              <li key={i} className="flex items-baseline gap-2">
+                <span className="text-muted-foreground w-6 shrink-0 text-right tabular-nums">
+                  {i % 2 === 0 ? `${i / 2 + 1}.` : ''}
+                </span>
+                <span aria-label={COLOR_NAME[move.color]} className="w-5 shrink-0 text-center text-lg leading-none">
+                  {PIECE_GLYPH[move.color][move.piece]}
+                </span>
+                <span className="flex-1">{describeMove(move)}</span>
+                <span className="text-muted-foreground font-mono text-xs" title="Standard chess notation">
+                  {move.san}
+                </span>
               </li>
             ))}
           </ol>
         )}
       </CardContent>
     </Card>
+  )
+}
+
+function NewGameButton() {
+  return (
+    <Button onClick={() => navigate('/')}>
+      <Plus /> New game
+    </Button>
+  )
+}
+
+function GameOverOverlay({
+  title,
+  detail,
+  explanation,
+  onReview,
+}: {
+  title: string
+  detail?: string
+  explanation: string
+  onReview: () => void
+}) {
+  return (
+    <div className="absolute inset-0 z-20 flex items-center justify-center rounded-lg bg-black/45 p-4 backdrop-blur-[1px]">
+      <div role="dialog" aria-label="Game over" className="bg-popover w-full max-w-xs rounded-xl p-5 text-center shadow-xl">
+        <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">Game over</p>
+        <p className="mt-1 text-2xl font-semibold">{title}</p>
+        {detail && <p className="text-muted-foreground text-sm">{detail}</p>}
+        <p className="mt-3 text-sm">{explanation}</p>
+        <div className="mt-4 flex flex-col gap-2">
+          <NewGameButton />
+          <Button variant="ghost" onClick={onReview}>
+            See the final position
+          </Button>
+        </div>
+      </div>
+    </div>
   )
 }
 
