@@ -59,6 +59,18 @@ async function startGame(ctx: Ctx): Promise<{ white: Page; black: Page; url: str
   return { white, black, url }
 }
 
+async function squareColor(page: Page, square: string): Promise<string> {
+  return page.locator(`[data-square="${square}"]`).evaluate((el) => getComputedStyle(el).backgroundColor)
+}
+
+async function isDark(page: Page): Promise<boolean> {
+  return page.evaluate(() => document.documentElement.classList.contains('dark'))
+}
+
+async function isChecked(page: Page, radio: string): Promise<boolean> {
+  return (await page.getByRole('radio', { name: radio, exact: true }).getAttribute('aria-checked')) === 'true'
+}
+
 async function play(page: Page, from: string, to: string): Promise<void> {
   await title(page, 'Your move')
   await page.locator(`[data-square="${from}"]`).click()
@@ -114,6 +126,7 @@ const journeys: Record<string, Journey> = {
 
   async rematch(ctx) {
     const players = await startGame(ctx)
+    const viewer = await openGame(ctx, players.url, 'spectator-joins')
     await playLine(ctx, players, ['f2f3', 'e7e5', 'g2g4'])
     await title(players.black, 'Your move')
     await players.black.locator('[data-square="d8"]').click()
@@ -124,6 +137,10 @@ const journeys: Record<string, Journey> = {
     await players.black.waitForURL((url) => url.href !== finished)
     await title(players.black, 'Your move')
     await ctx.step(players.black, 'winner-starts-rematch-as-white')
+    const viewerOverlay = viewer.getByRole('dialog', { name: 'Game over' })
+    await viewerOverlay.getByText('Black wins').waitFor()
+    await viewerOverlay.getByRole('button', { name: 'Watch the rematch' }).waitFor()
+    await ctx.step(viewer, 'spectator-sees-watch-the-rematch')
     const overlay = players.white.getByRole('dialog', { name: 'Game over' })
     await overlay.getByText('Your opponent wants a rematch.').waitFor()
     await ctx.step(players.white, 'loser-sees-rematch-offer')
@@ -134,6 +151,11 @@ const journeys: Record<string, Journey> = {
     await play(players.black, 'e2', 'e4')
     await players.white.getByText('Pawn e2 to e4').waitFor()
     await ctx.step(players.white, 'loser-plays-black-in-rematch')
+    await viewerOverlay.getByRole('button', { name: 'Watch the rematch' }).click()
+    await viewer.waitForURL(players.black.url())
+    await title(viewer, 'Black to move')
+    await viewer.getByText('Pawn e2 to e4').waitFor()
+    await ctx.step(viewer, 'spectator-watches-rematch')
   },
 
   async promotion(ctx) {
@@ -161,12 +183,21 @@ const journeys: Record<string, Journey> = {
 
   async resign(ctx) {
     const { white, black } = await startGame(ctx)
+    const confirm = white.getByRole('alertdialog', { name: 'Resign this game?' })
     await white.getByRole('button', { name: 'Resign' }).click()
-    await white.getByRole('alertdialog', { name: 'Resign this game?' }).waitFor()
+    await confirm.waitFor()
+    await confirm.getByRole('button', { name: 'Keep playing' }).click()
+    await confirm.waitFor({ state: 'detached' })
+    await title(white, 'Your move')
+    await ctx.step(white, 'keep-playing')
+    await white.getByRole('button', { name: 'Resign' }).click()
+    await confirm.waitFor()
     await ctx.step(white, 'resign-confirm')
     await white.getByRole('alertdialog').getByRole('button', { name: 'Resign' }).click()
     await title(white, 'You lost')
     await title(black, 'You won')
+    await white.getByRole('dialog', { name: 'Game over' }).getByText('You resigned.').waitFor()
+    await black.getByRole('dialog', { name: 'Game over' }).getByText('Your opponent resigned.').waitFor()
     await ctx.step(white, 'white-resigned')
     await ctx.step(black, 'black-won-by-resignation')
   },
@@ -176,10 +207,43 @@ const journeys: Record<string, Journey> = {
     await play(white, 'e2', 'e4')
     const viewer = await openGame(ctx, url, 'spectator-view')
     await title(viewer, 'Black to move')
+    await viewer.getByText('Pawn e2 to e4').waitFor()
+    const onlineBadges = await viewer.getByText('Online', { exact: true }).count()
+    if (onlineBadges !== 2) throw new Error(`spectator sees ${onlineBadges} Online badges, expected 2`)
     await viewer.locator('[data-square="e7"]').click()
     if (await hasMoveDot(viewer, 'e5')) throw new Error('spectator got legal-move dots')
     if (await viewer.getByRole('button', { name: 'Resign' }).count()) throw new Error('spectator sees Resign')
     await ctx.step(viewer, 'spectator-cannot-select')
+  },
+
+  async appearance(ctx) {
+    const { white, black } = await startGame(ctx)
+    const classicDark = await squareColor(white, 'a1')
+    await white.getByRole('button', { name: 'Appearance' }).click()
+    if (!(await isChecked(white, 'System')) || !(await isChecked(white, 'Classic'))) {
+      throw new Error('a fresh browser should default to System color mode and the Classic board')
+    }
+    await white.getByRole('radio', { name: 'Dark', exact: true }).click()
+    await white.getByRole('radio', { name: 'Caveman', exact: true }).click()
+    await white.getByRole('list', { name: 'Caveman piece key' }).waitFor()
+    await ctx.step(white, 'white-picks-dark-caveman')
+    await white.keyboard.press('Escape')
+    await white.getByRole('radiogroup', { name: 'Board theme' }).waitFor({ state: 'detached' })
+    const themedDark = await squareColor(white, 'a1')
+    if (!(await isDark(white)) || themedDark === classicDark) {
+      throw new Error(`white dark ${await isDark(white)}, a1 ${themedDark} vs classic ${classicDark}`)
+    }
+    await ctx.step(white, 'white-board-caveman-dark')
+    if ((await isDark(black)) || (await squareColor(black, 'a1')) !== classicDark) {
+      throw new Error('appearance leaked to the other player, but it is per browser')
+    }
+    await ctx.step(black, 'black-keeps-classic-light')
+    await white.reload()
+    await title(white, 'Your move')
+    if (!(await isDark(white)) || (await squareColor(white, 'a1')) !== themedDark) {
+      throw new Error('appearance did not survive a reload')
+    }
+    await ctx.step(white, 'white-reload-keeps-appearance')
   },
 
   async 'not-found'(ctx) {
