@@ -141,15 +141,11 @@ function Game({ view, token, send, move, error, pending, connection }: GameProps
   const [reviewing, setReviewing] = useState(false)
   const [requested, setRequested] = useState(false)
   const rematch = view.rematch
-
-  function joinRematch(id: string) {
-    if (you !== 'spectator') saveToken(id, token)
-    navigate(`/g/${id}`)
-  }
+  const rematchId = rematch?.id
 
   useEffect(() => {
-    if (requested && rematch) joinRematch(rematch.id)
-  }, [requested, rematch?.id])
+    if (requested && rematchId) joinRematch(rematchId, you, token)
+  }, [requested, rematchId, you, token])
   const status = describe(view, chess)
   const isPlayer = you !== 'spectator'
   const canResign = isPlayer && view.status.kind === 'active'
@@ -160,7 +156,7 @@ function Game({ view, token, send, move, error, pending, connection }: GameProps
       rematch={rematch}
       starting={requested && !error}
       onRematch={() => setRequested(send({ type: 'rematch' }))}
-      onJoin={() => rematch && joinRematch(rematch.id)}
+      onJoin={() => rematchId && joinRematch(rematchId, you, token)}
     />
   )
 
@@ -212,6 +208,11 @@ function Game({ view, token, send, move, error, pending, connection }: GameProps
       </div>
     </div>
   )
+}
+
+function joinRematch(id: string, you: Color | 'spectator', token: string) {
+  if (you !== 'spectator') saveToken(id, token)
+  navigate(`/g/${id}`)
 }
 
 function Shell({ connection, children }: { connection: Connection; children: ReactNode }) {
