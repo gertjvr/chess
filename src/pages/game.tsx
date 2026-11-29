@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Chess } from 'chess.js'
 import { Check, Copy, Flag, Loader2, WifiOff } from 'lucide-react'
+import { AppearanceMenu } from '@/components/appearance-menu'
 import { GameBoard } from '@/components/game-board'
 import {
   AlertDialog,
@@ -169,11 +170,14 @@ function Shell({ connection, children }: { connection: Connection; children: Rea
         >
           <span className="text-2xl leading-none">♞</span> Chess
         </a>
-        {connection === 'reconnecting' && (
-          <Badge variant="outline" className="text-muted-foreground">
-            <WifiOff /> Reconnecting…
-          </Badge>
-        )}
+        <div className="flex items-center gap-2">
+          {connection === 'reconnecting' && (
+            <Badge variant="outline" className="text-muted-foreground">
+              <WifiOff /> Reconnecting…
+            </Badge>
+          )}
+          <AppearanceMenu />
+        </div>
       </header>
       <main className="flex-1">{children}</main>
     </div>
