@@ -2,6 +2,8 @@
 
 Two-player online chess on Cloudflare. One player creates a game and shares the link. Whoever opens it takes the other side, and anyone after that watches.
 
+Play at https://chess.gertjvr.com. Every push to `main` deploys there after CI passes.
+
 ## Develop
 
 ```sh
