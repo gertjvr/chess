@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Usage: cleanup.sh [port]   Stops only the instance launch.sh started. Evidence in .verify/evidence is kept.
 set -uo pipefail
 PORT="${1:-4173}"
 ROOT="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"

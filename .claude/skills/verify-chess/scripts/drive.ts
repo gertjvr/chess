@@ -25,7 +25,6 @@ async function title(page: Page, text: string): Promise<void> {
   await page.getByText(text, { exact: true }).first().waitFor({ timeout: 10_000 })
 }
 
-// react-chessboard paints legal-move dots on a child of the square, not on the square itself.
 async function hasMoveDot(page: Page, square: string): Promise<boolean> {
   return (await page.locator(`[data-square="${square}"] [style*="radial-gradient"]`).count()) > 0
 }

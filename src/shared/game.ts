@@ -43,8 +43,6 @@ export function loadPosition(pgn: string): Chess {
   return chess
 }
 
-// The single place where status is derived. Every transition (seat filled, move made,
-// resignation) recomputes from facts instead of patching flags.
 function deriveStatus(facts: { seats: GameRecord['seats']; chess: Chess; resigned?: Color }): GameStatus {
   const { seats, chess, resigned } = facts
   if (resigned) return { kind: 'over', result: winFor(opponent(resigned)), reason: 'resign' }

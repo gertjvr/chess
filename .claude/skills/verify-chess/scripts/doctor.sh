@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Usage: doctor.sh [port]   Read-only. Exits 0 only if this run's instance is worth driving.
 set -uo pipefail
 PORT="${1:-4173}"
 ROOT="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"

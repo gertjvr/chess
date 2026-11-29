@@ -9,20 +9,19 @@ const MAX_BACKOFF_MS = 15_000
 export type SessionState = {
   view: PublicGameView | null
   error: ErrorCode | null
-  // Our move as shown before the server answers. The next answer that changes the position or reports an error replaces it.
-  pending: { basePgn: string; fen: string } | null
+  unconfirmedMove: { basePgn: string; fen: string } | null
 }
 
 export type SessionEvent = { type: 'received'; msg: ServerMsg } | { type: 'moved'; fen: string }
 
-export const initialSession: SessionState = { view: null, error: null, pending: null }
+export const initialSession: SessionState = { view: null, error: null, unconfirmedMove: null }
 
 export function reduceSession(state: SessionState, event: SessionEvent): SessionState {
-  if (event.type === 'moved') return state.view ? { ...state, pending: { basePgn: state.view.pgn, fen: event.fen } } : state
+  if (event.type === 'moved') return state.view ? { ...state, unconfirmedMove: { basePgn: state.view.pgn, fen: event.fen } } : state
   const { msg } = event
-  if (msg.type === 'error') return { ...state, error: msg.code, pending: null }
-  const pending = state.pending?.basePgn === msg.view.pgn ? state.pending : null
-  return { view: msg.view, error: null, pending }
+  if (msg.type === 'error') return { ...state, error: msg.code, unconfirmedMove: null }
+  const unconfirmedMove = state.unconfirmedMove?.basePgn === msg.view.pgn ? state.unconfirmedMove : null
+  return { view: msg.view, error: null, unconfirmedMove }
 }
 
 export function useGame(id: string, token: string) {

@@ -51,7 +51,7 @@ export class GameRoom extends DurableObject<Env> {
 
     const attachment = ws.deserializeAttachment() as Attachment
     if (!attachment) return send(ws, { type: 'error', code: 'not-joined' })
-    if (msg.type === 'rematch') return this.ctx.blockConcurrencyWhile(() => this.rematch(ws, attachment.token))
+    if (msg.type === 'rematch') return this.rematch(ws, attachment.token)
     const result =
       msg.type === 'move'
         ? applyMove(record, attachment.token, { from: msg.from, to: msg.to, promotion: msg.promotion })
@@ -61,8 +61,11 @@ export class GameRoom extends DurableObject<Env> {
     this.broadcast(result.record)
   }
 
-  // Blocks other events so two players clicking at once share one rematch.
-  private async rematch(ws: WebSocket, token: string): Promise<void> {
+  private rematch(ws: WebSocket, token: string): Promise<void> {
+    return this.ctx.blockConcurrencyWhile(() => this.linkRematch(ws, token))
+  }
+
+  private async linkRematch(ws: WebSocket, token: string): Promise<void> {
     const record = await this.load()
     if (!record) return ws.close(1001, 'Game expired')
     if (record.rematch) return this.broadcast(record)
