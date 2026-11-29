@@ -28,3 +28,4 @@ ts	phase	decision	why	evidence	result
 2026-11-29T04:03:13Z	remove-ts	compile_check.exs checks out 45e7a9d into a temporary worktree for its TS side	keeps the compiler comparison rerunnable after the TS app is gone	compare/compile_check.exs	pending rerun
 2026-11-29T04:03:13Z	remove-ts	verify-chess launches mix phx.server instead of vite preview; fixed a relative doctor path in launch.sh	the skill must drive the app that remains	.claude/skills/verify-chess/scripts/launch.sh	cold launch ready in 3.6s, 9/9 journeys
 2026-11-29T04:12:40Z	layout	moved the Phoenix project from phoenix/ to the repo root; CI renamed to ci.yml	user asked; it is the only app now	git mv, .github/workflows/ci.yml	77 tests, 9/9 journeys, image 248MB without deploy/.env
+2026-11-29T09:32:44Z	deploy	undeployed chess-v2 and removed deploy/	user asked; tunnel, CNAME and the chess-phoenix namespace were deleted first	deploy/	done

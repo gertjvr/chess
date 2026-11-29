@@ -1,6 +1,6 @@
 # TypeScript versus Elixir: the same chess game twice
 
-The game was built twice. The TypeScript app (React, react-chessboard, chess.js, a Cloudflare Worker and a Durable Object) was removed from the repo after the rewrite. Its last commit is `45e7a9d`, and its final deploy still serves `chess.gertjvr.com`. The Elixir app (Phoenix LiveView, Ash, AshSqlite, and an Elixir rules engine with no external chess library) lives in `phoenix/` and serves `chess-v2.gertjvr.com` from the ideafix k3s node.
+The game was built twice. The TypeScript app (React, react-chessboard, chess.js, a Cloudflare Worker and a Durable Object) was removed from the repo after the rewrite. Its last commit is `45e7a9d`, and its final deploy still serves `chess.gertjvr.com`. The Elixir app (Phoenix LiveView, Ash, AshSqlite, and an Elixir rules engine with no external chess library) is the app at the repo root. It ran at `chess-v2.gertjvr.com` on a k3s node behind a Cloudflare tunnel until it was taken down.
 
 The question this folder answers: how much of each codebase's correctness does the compiler alone guarantee?
 
@@ -18,7 +18,7 @@ Differences a player can notice:
 | Arrows | Right-click drag draws arrows. | None. |
 | Identity | A per-game token in localStorage. Rematch copies the token to the new game. | One browser id in the signed, HttpOnly session cookie. Rematch needs no copying. |
 | Appearance | localStorage per browser. | An Ash resource per browser id in SQLite. |
-| First click | Works as soon as the page renders. | Works once LiveView has joined its socket. Through the tunnel that takes a moment, and earlier clicks do nothing. |
+| First click | Works as soon as the page renders. | Works once LiveView has joined its socket. Over a slow link that takes a moment, and earlier clicks do nothing. |
 | Move list scroll | A React effect scrolls to the newest move. | `flex-col-reverse` keeps the newest move in view, with no script. |
 | Expiry | Durable Object alarm three days after the last write. | A sweeper process deletes games idle for three days, once an hour. |
 

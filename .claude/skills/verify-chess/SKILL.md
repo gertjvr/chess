@@ -19,7 +19,7 @@ It installs the driver's Node deps, runs `mix deps.get`, `mix ash.setup` (create
 
 There is no seed data. Every journey creates its own game.
 
-Isolation. Two instances can run side by side on different ports. They share `chess_dev.db`, which is harmless because each game has its own random id. Never drive an instance whose pidfile you did not create. Never drive production (`https://chess-v2.gertjvr.com`) with these journeys unless the user asks, since they create real games.
+Isolation. Two instances can run side by side on different ports. They share `chess_dev.db`, which is harmless because each game has its own random id. Never drive an instance whose pidfile you did not create.
 
 ## Doctor
 

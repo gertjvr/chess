@@ -2,7 +2,7 @@
 
 Two-player online chess. One player creates a game and shares the link. Whoever opens it takes the other side, and anyone after that watches.
 
-Play at https://chess-v2.gertjvr.com. The app is Elixir, Phoenix LiveView and Ash. It runs on the ideafix k3s node behind a Cloudflare tunnel; see [`deploy/`](deploy/README.md).
+The app is Elixir, Phoenix LiveView and Ash. The `Dockerfile` builds a release image.
 
 ## Develop
 
@@ -26,7 +26,6 @@ corepack pnpm drive all http://localhost:4000
 - `lib/chess/games*` is the Ash domain. `Game` stores seats, moves, resignation and the rematch link, and `Match` derives the status.
 - `lib/chess/appearance*` stores each browser's colour mode and board theme.
 - `lib/chess_web/live` holds the home and game LiveViews and the Appearance menu.
-- `deploy/` deploys to the ideafix k3s node behind a Cloudflare tunnel.
 
 ## History
 

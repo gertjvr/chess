@@ -4,7 +4,6 @@
 .verify
 node_modules
 compare
-deploy
 /_build/
 /deps/
 /cover/
