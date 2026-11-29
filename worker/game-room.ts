@@ -10,7 +10,7 @@ import {
   type GameRecord,
 } from '../src/shared/game'
 import { ClientMsg, toPublicView, type ErrorCode, type ServerMsg } from '../src/shared/protocol'
-import { newGameId, room } from './rooms'
+import { createRoom } from './rooms'
 
 export const GAME_TTL_MS = 3 * 24 * 60 * 60 * 1000
 
@@ -70,8 +70,7 @@ export class GameRoom extends DurableObject<Env> {
     if (record.rematch) return this.broadcast(record)
     const plan = planRematch(record, token)
     if (!plan.ok) return sendError(ws, plan.error)
-    const id = newGameId()
-    if (!(await room(this.env, id).init(newGame(id, plan.seats, Date.now())))) return sendError(ws, 'bad-message')
+    const id = await createRoom(this.env, (gameId) => newGame(gameId, plan.seats, Date.now()))
     const linked = { ...record, rematch: { id, by: plan.by } }
     await this.save(linked)
     this.broadcast(linked)
