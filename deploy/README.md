@@ -6,14 +6,14 @@ The Phoenix chess app runs on the ideafix k3s node and is published through a Cl
 
 - `chess-phoenix` Deployment: one replica with `Recreate`, because LiveView presence lives in one BEAM node and SQLite allows one writer. The database is `/data/chess.db` on the `chess-phoenix-data` PVC (`local-path`). Migrations run when the release boots.
 - `cloudflared` Deployment: a remote-managed tunnel. It dials out to Cloudflare, so nothing listens on the host.
-- Image: `ghcr.io/gertjvr/chess-phoenix:<git sha>`, built and pushed by `.github/workflows/phoenix.yml` on every push to `main` that touches `phoenix/`.
+- Image: `ghcr.io/gertjvr/chess-phoenix:<git sha>`, built and pushed by `.github/workflows/ci.yml` on every push.
 
 ## One-time setup
 
-1. Run `python3 -I phoenix/deploy/tunnel.py <token file> phoenix/deploy/.env` with a Cloudflare API token that has Account > Cloudflare Tunnel > Edit, Account > Account Settings > Read and Zone > DNS > Edit. It creates the remote-managed tunnel `chess-phoenix`, routes `chess-v2.gertjvr.com` to `http://chess-phoenix.chess-phoenix.svc.cluster.local:4000`, adds the proxied CNAME, and writes `TUNNEL_TOKEN` to `.env`. Rerunning updates the same tunnel and record.
+1. Run `python3 -I deploy/tunnel.py <token file> deploy/.env` with a Cloudflare API token that has Account > Cloudflare Tunnel > Edit, Account > Account Settings > Read and Zone > DNS > Edit. It creates the remote-managed tunnel `chess-phoenix`, routes `chess-v2.gertjvr.com` to `http://chess-phoenix.chess-phoenix.svc.cluster.local:4000`, adds the proxied CNAME, and writes `TUNNEL_TOKEN` to `.env`. Rerunning updates the same tunnel and record.
 2. Give the cluster the secrets, either way:
-   - Infisical: at `/chess-phoenix`, store `SECRET_KEY_BASE` (from `mix phx.gen.secret`) and `TUNNEL_TOKEN`. Put the machine identity in `phoenix/deploy/.env` as `INFISICAL_CLIENT_ID`, `INFISICAL_CLIENT_SECRET` and `INFISICAL_PROJECT_SLUG`.
-   - Or directly: put `TUNNEL_TOKEN=...` in `phoenix/deploy/.env`. `apply.sh` generates `SECRET_KEY_BASE` once and keeps it on later runs.
+   - Infisical: at `/chess-phoenix`, store `SECRET_KEY_BASE` (from `mix phx.gen.secret`) and `TUNNEL_TOKEN`. Put the machine identity in `deploy/.env` as `INFISICAL_CLIENT_ID`, `INFISICAL_CLIENT_SECRET` and `INFISICAL_PROJECT_SLUG`.
+   - Or directly: put `TUNNEL_TOKEN=...` in `deploy/.env`. `apply.sh` generates `SECRET_KEY_BASE` once and keeps it on later runs.
 3. After the first image push, make the GHCR package `chess-phoenix` public under the package settings, so k3s can pull it without a pull secret.
 
 `.env` is gitignored. Never commit the token.
@@ -23,13 +23,13 @@ The Phoenix chess app runs on the ideafix k3s node and is published through a Cl
 On ideafix:
 
 ```sh
-IMAGE_TAG=<git sha on main> ./phoenix/deploy/apply.sh
+IMAGE_TAG=<git sha on main> ./deploy/apply.sh
 ```
 
 From a laptop with SSH to ideafix:
 
 ```sh
-KUBECTL="ssh ideafix kubectl --kubeconfig .kube/config" IMAGE_TAG=<sha> ./phoenix/deploy/apply.sh
+KUBECTL="ssh ideafix kubectl --kubeconfig .kube/config" IMAGE_TAG=<sha> ./deploy/apply.sh
 ```
 
 ## Verify

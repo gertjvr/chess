@@ -1,3 +1,15 @@
 node_modules
 .DS_Store
 .verify
+/_build/
+/deps/
+/cover/
+/doc/
+/tmp/
+erl_crash.dump
+*.ez
+/priv/static/assets/
+/priv/static/cache_manifest.json
+*.db
+*.db-*
+/deploy/.env

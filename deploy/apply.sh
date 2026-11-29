@@ -70,7 +70,7 @@ if ! kube -n "${NS}" get secret chess-phoenix-secrets >/dev/null 2>&1; then
   cat >&2 <<'EOF'
 Missing secret/chess-phoenix-secrets. Provide either the Infisical machine identity
 (INFISICAL_CLIENT_ID, INFISICAL_CLIENT_SECRET, INFISICAL_PROJECT_SLUG) with these keys at
-/chess-phoenix, or TUNNEL_TOKEN directly in phoenix/deploy/.env:
+/chess-phoenix, or TUNNEL_TOKEN directly in deploy/.env:
 
   SECRET_KEY_BASE=<mix phx.gen.secret, generated if absent>
   TUNNEL_TOKEN=<token of the Cloudflare tunnel routing chess-v2.gertjvr.com>

@@ -17,7 +17,6 @@ fi
 
 cd "$ROOT"
 corepack pnpm install --frozen-lockfile >/dev/null
-cd "$ROOT/phoenix"
 mise exec -- mix do deps.get, ash.setup --quiet, assets.setup > "$RUN/setup-$PORT.log" 2>&1 || { tail -30 "$RUN/setup-$PORT.log"; exit 1; }
 
 PORT="$PORT" nohup mise exec -- mix phx.server > "$RUN/server-$PORT.log" 2>&1 &

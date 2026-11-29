@@ -1,6 +1,6 @@
 ---
 name: verify-chess
-description: Launch the Chess web app (Phoenix LiveView and Ash, in phoenix/) locally and drive it in real Chrome as two or three players with Playwright, capturing screenshots and ARIA snapshots as proof. Use after any change to the app or the game rules, before claiming a user-facing behavior works.
+description: Launch the Chess web app (Phoenix LiveView and Ash) locally and drive it in real Chrome as two or three players with Playwright, capturing screenshots and ARIA snapshots as proof. Use after any change to the app or the game rules, before claiming a user-facing behavior works.
 ---
 
 # Verify Chess
@@ -15,11 +15,11 @@ All helpers live in `.claude/skills/verify-chess/scripts/` and run from the repo
 .claude/skills/verify-chess/scripts/launch.sh 4173
 ```
 
-It installs the driver's Node deps, runs `mix deps.get`, `mix ash.setup` (creates and migrates `phoenix/chess_dev.db`) and `mix assets.setup` in `phoenix/`, then starts `mix phx.server` with `PORT=4173`. The dev server recompiles changed code on the next request, so it always serves the working tree. It refuses if the port is taken or this port already has a running instance. Ready means it prints `ready http://localhost:4173 (pid N)`, which happens only after `doctor.sh` passes. Logs are in `.verify/run/setup-4173.log` and `.verify/run/server-4173.log`.
+It installs the driver's Node deps, runs `mix deps.get`, `mix ash.setup` (creates and migrates `chess_dev.db`) and `mix assets.setup` at the repo root, then starts `mix phx.server` with `PORT=4173`. The dev server recompiles changed code on the next request, so it always serves the working tree. It refuses if the port is taken or this port already has a running instance. Ready means it prints `ready http://localhost:4173 (pid N)`, which happens only after `doctor.sh` passes. Logs are in `.verify/run/setup-4173.log` and `.verify/run/server-4173.log`.
 
 There is no seed data. Every journey creates its own game.
 
-Isolation. Two instances can run side by side on different ports. They share `phoenix/chess_dev.db`, which is harmless because each game has its own random id. Never drive an instance whose pidfile you did not create. Never drive production (`https://chess-v2.gertjvr.com`) with these journeys unless the user asks, since they create real games.
+Isolation. Two instances can run side by side on different ports. They share `chess_dev.db`, which is harmless because each game has its own random id. Never drive an instance whose pidfile you did not create. Never drive production (`https://chess-v2.gertjvr.com`) with these journeys unless the user asks, since they create real games.
 
 ## Doctor
 

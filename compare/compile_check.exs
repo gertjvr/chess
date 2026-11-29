@@ -1,6 +1,6 @@
 defmodule CompileCheck do
   @root Path.expand("..", __DIR__)
-  @phoenix Path.join(@root, "phoenix")
+  @phoenix @root
   @ts_ref "45e7a9d"
   @ts_dir Path.join(System.tmp_dir!(), "chess-ts-#{@ts_ref}")
 
@@ -98,8 +98,8 @@ defmodule CompileCheck do
   ]
 
   def main(args) do
-    {status, 0} = System.cmd("git", ["status", "--porcelain", "--", "phoenix/lib"], cd: @root)
-    if status != "", do: abort("phoenix/lib has uncommitted changes; commit or stash them first")
+    {status, 0} = System.cmd("git", ["status", "--porcelain", "--", "lib"], cd: @root)
+    if status != "", do: abort("lib/ has uncommitted changes; commit or stash them first")
 
     mutations = if args == [], do: @mutations, else: Enum.filter(@mutations, &(&1.id in args))
     checkout_ts!()

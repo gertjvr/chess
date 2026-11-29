@@ -73,9 +73,9 @@ The rules engine shows how far Elixir can go when the code is written for the ch
 ## Rerun
 
 ```sh
-elixir compare/compile_check.exs          # needs a clean phoenix/lib; checks out 45e7a9d for the TS side
+elixir compare/compile_check.exs          # needs a clean lib/; checks out 45e7a9d for the TS side
 corepack pnpm drive all http://localhost:4000
-cd phoenix && mix test
+mix test
 ```
 
 `decisions.tsv` is the decision trail for the rewrite.

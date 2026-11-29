@@ -1,19 +1,13 @@
-name: Phoenix
+name: CI
 
 on:
   push:
-    paths: [phoenix/**, mise.toml, .github/workflows/phoenix.yml]
   pull_request:
-    paths: [phoenix/**, mise.toml, .github/workflows/phoenix.yml]
   workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
-defaults:
-  run:
-    working-directory: phoenix
 
 jobs:
   check:
@@ -24,9 +18,9 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: |
-            phoenix/deps
-            phoenix/_build
-          key: mix-${{ hashFiles('mise.toml', 'phoenix/mix.lock') }}
+            deps
+            _build
+          key: mix-${{ hashFiles('mise.toml', 'mix.lock') }}
       - run: mix deps.get
       - run: mix compile --warnings-as-errors
       - run: mix format --check-formatted
@@ -49,7 +43,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - uses: docker/build-push-action@v6
         with:
-          context: phoenix
+          context: .
           platforms: linux/amd64
           push: true
           tags: |
