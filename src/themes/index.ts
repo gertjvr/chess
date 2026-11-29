@@ -13,6 +13,7 @@ import { futuristic } from '@/themes/futuristic'
 
 export type BoardTheme = {
   label: string
+  needsLegend: boolean
   boardStyle: CSSProperties
   lightSquareStyle: CSSProperties
   darkSquareStyle: CSSProperties
@@ -24,6 +25,7 @@ export type BoardTheme = {
 
 const classic: BoardTheme = {
   label: 'Classic',
+  needsLegend: false,
   boardStyle: {},
   lightSquareStyle: defaultLightSquareStyle,
   darkSquareStyle: defaultDarkSquareStyle,

@@ -80,6 +80,7 @@ const rockGrain = noise({ frequency: '0.35', octaves: 2, seed: 2, rgb: [210, 208
 
 export const caveman: BoardTheme = {
   label: 'Caveman',
+  needsLegend: false,
   boardStyle: {
     backgroundColor: '#6e5334',
     backgroundImage: ground,

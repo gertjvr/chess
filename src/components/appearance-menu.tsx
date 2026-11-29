@@ -12,6 +12,15 @@ const COLOR_MODE_OPTIONS: Array<{ value: ColorMode; label: string; Icon: LucideI
   { value: 'system', label: 'System', Icon: Monitor },
 ]
 
+const LEGEND = [
+  { key: 'wK', name: 'King' },
+  { key: 'wQ', name: 'Queen' },
+  { key: 'wR', name: 'Rook' },
+  { key: 'wB', name: 'Bishop' },
+  { key: 'wN', name: 'Knight' },
+  { key: 'wP', name: 'Pawn' },
+]
+
 const SWATCH_SQUARES = Array.from({ length: 16 }, (_, i) => (Math.floor(i / 4) + i) % 2 === 0)
 
 const OPTION =
@@ -21,6 +30,7 @@ export function AppearanceMenu() {
   const [preferences, setPreferences] = usePreferences()
   const colorModeId = useId()
   const boardThemeId = useId()
+  const selectedTheme = BOARD_THEMES[preferences.boardTheme]
 
   return (
     <Popover>
@@ -75,6 +85,7 @@ export function AppearanceMenu() {
               </RadioGroup.Item>
             ))}
           </RadioGroup.Root>
+          {selectedTheme.needsLegend && <PieceLegend theme={selectedTheme} />}
         </section>
       </PopoverContent>
     </Popover>
@@ -89,5 +100,20 @@ function ThemeSwatch({ theme }: { theme: BoardTheme }) {
       ))}
       <span className="absolute inset-[18%]">{theme.pieces.wN?.()}</span>
     </span>
+  )
+}
+
+function PieceLegend({ theme }: { theme: BoardTheme }) {
+  return (
+    <ul aria-label={`${theme.label} piece key`} className="bg-muted grid grid-cols-6 gap-1 rounded-lg p-1.5">
+      {LEGEND.map(({ key, name }) => (
+        <li key={key} className="text-muted-foreground flex flex-col items-center gap-0.5 text-[0.65rem]">
+          <span aria-hidden className="size-7 rounded p-0.5" style={theme.darkSquareStyle}>
+            {theme.pieces[key]?.()}
+          </span>
+          {name}
+        </li>
+      ))}
+    </ul>
   )
 }

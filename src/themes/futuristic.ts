@@ -2,49 +2,34 @@ import type { BoardTheme } from '@/themes'
 import { buildPieces, circle, type PieceShape } from '@/themes/pieces'
 import { noise, svgUrl } from '@/themes/texture'
 
-const PEDESTAL = 'M10 40 L12 35 L33 35 L35 40 Z'
-const PEDESTAL_LIGHT = 'M13 37.6 L32 37.6'
+const C = 22.5
+
+function polygon(points: Array<[number, number]>): string {
+  return `M${points.map(([x, y]) => `${x.toFixed(2)} ${y.toFixed(2)}`).join(' L')} Z`
+}
+
+function regular(sides: number, radius: number, rotation = 0, inner?: number): string {
+  const count = inner ? sides * 2 : sides
+  return polygon(
+    Array.from({ length: count }, (_, i) => {
+      const angle = rotation + (i * 2 * Math.PI) / count
+      const r = inner && i % 2 === 1 ? inner : radius
+      return [C + r * Math.sin(angle), C - r * Math.cos(angle)]
+    }),
+  )
+}
 
 const SHAPES: Record<'P' | 'N' | 'B' | 'R' | 'Q' | 'K', PieceShape> = {
-  P: {
-    body: PEDESTAL + 'M20 22 L25 22 L29 35 L16 35 Z' + 'M19 19 L26 19 L25 22 L20 22 Z' + circle(22.5, 14, 5),
-    accent: PEDESTAL_LIGHT + 'M18.4 29 L26.6 29',
-    glow: circle(22.5, 14, 1.8),
-  },
-  R: {
-    body:
-      PEDESTAL +
-      'M13 35 L15 30 L15 17 L13 15 L13 8 L17.5 8 L17.5 11 L20.5 11 L20.5 8 L24.5 8 L24.5 11 L27.5 11 L27.5 8 L32 8 L32 15 L30 17 L30 30 L32 35 Z',
-    detail: 'M15 17 L30 17 M15 30 L30 30',
-    accent: PEDESTAL_LIGHT,
-    glow: 'M21.5 19.5 L23.5 19.5 L23.5 27 L21.5 27 Z',
-  },
-  N: {
-    body:
-      PEDESTAL +
-      'M14 35 L15.5 27 L20 22 L19 20.5 L12.5 22 L9.5 19.5 L10.5 16.5 L16.5 11 L17 6.5 L20.5 9.5 L22.5 8 L29 11 L33 17 L33.5 26 L31.5 35 Z',
-    detail: 'M20 22 L23 18.5',
-    accent: PEDESTAL_LIGHT + 'M26 14 L30.5 19 M24.5 17.5 L29 22.5',
-    glow: 'M15.2 14.4 L20 12.6 L20.6 14.4 L16 16 Z',
-  },
-  B: {
-    body: PEDESTAL + 'M18 27 L27 27 L28 30 L26 35 L19 35 L17 30 Z' + 'M22.5 5 L28.5 14 L28.5 22 L25.5 27 L19.5 27 L16.5 22 L16.5 14 Z',
-    accent: PEDESTAL_LIGHT + 'M25.6 12.6 L19.6 20.6 M17 30 L28 30',
-    glow: circle(22.5, 9.6, 1.1),
-  },
-  Q: {
-    body:
-      PEDESTAL +
-      'M14 35 L16 27 L13 21 L32 21 L29 27 L31 35 Z' +
-      'M13 21 L10.5 11.5 L17.5 18 L16.5 8.5 L21 17.5 L22.5 6.5 L24 17.5 L28.5 8.5 L27.5 18 L34.5 11.5 L32 21 Z',
-    accent: PEDESTAL_LIGHT + 'M15.6 27 L29.4 27',
-    glow: circle(10.5, 10.6, 1.7) + circle(16.5, 7.6, 1.7) + circle(22.5, 5.6, 1.7) + circle(28.5, 7.6, 1.7) + circle(34.5, 10.6, 1.7),
-  },
+  P: { body: circle(C, C, 6.5), glow: circle(C, C, 2.2) },
+  N: { body: regular(3, 11.5), accent: regular(3, 5.5), glow: circle(C, C, 1.4) },
+  B: { body: regular(4, 13), accent: regular(4, 6.5), glow: circle(C, C, 1.6) },
+  R: { body: regular(4, 13, Math.PI / 4), accent: regular(4, 6.5, Math.PI / 4), glow: circle(C, C, 1.8) },
+  Q: { body: regular(8, 16, 0, 8.5), accent: regular(8, 6, 0, 3.2), glow: circle(C, C, 1.8) },
   K: {
-    body: PEDESTAL + 'M14 22 L31 22 L29 27 L31 35 L14 35 L16 27 Z' + 'M14 22 L16.5 16 L28.5 16 L31 22 Z',
-    detail: 'M16.5 16 L28.5 16',
-    accent: PEDESTAL_LIGHT + 'M16 27 L29 27',
-    glow: 'M21 3.5 L24 3.5 L24 6.5 L27 6.5 L27 9.5 L24 9.5 L24 15 L21 15 L21 9.5 L18 9.5 L18 6.5 L21 6.5 Z',
+    body: circle(C, C, 14.5),
+    detail: circle(C, C, 9),
+    accent: 'M22.5 9.5 V15.5 M22.5 29.5 V35.5 M9.5 22.5 H15.5 M29.5 22.5 H35.5',
+    glow: circle(C, C, 3.5),
   },
 }
 
@@ -62,6 +47,7 @@ const grime = noise({ frequency: '0.05', octaves: 3, seed: 8, rgb: [0, 0, 0], co
 
 export const futuristic: BoardTheme = {
   label: 'Futuristic',
+  needsLegend: true,
   boardStyle: {
     backgroundColor: '#05070d',
     boxShadow: '0 0 0 2px rgba(0, 229, 255, 0.35), 0 0 22px rgba(0, 229, 255, 0.25)',
@@ -80,7 +66,7 @@ export const futuristic: BoardTheme = {
   },
   lightSquareNotationStyle: { color: '#d6fbff', fontWeight: 600 },
   darkSquareNotationStyle: { color: '#ff9cf7', fontWeight: 600 },
-  targetColor: 'rgba(0, 240, 255, 0.6)',
+  targetColor: 'rgba(0, 240, 255, 0.45)',
   pieces: buildPieces(SHAPES, {
     w: {
       fill: '#e9f5ff',
