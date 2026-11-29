@@ -71,7 +71,7 @@ describe('preferences', () => {
   it('picks up a change saved by another tab', async () => {
     const storage = memoryStorage()
     const { getPreferences, subscribePreferences } = await freshPage(storage)
-    const listener = vi.fn()
+    const listener = vi.fn<() => void>()
     subscribePreferences(listener)
     expect(getPreferences().boardTheme).toBe('classic')
 
