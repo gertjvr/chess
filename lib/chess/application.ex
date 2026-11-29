@@ -8,7 +8,6 @@ defmodule Chess.Application do
     children = [
       ChessWeb.Telemetry,
       Chess.Repo,
-      {Ecto.Migrator, repos: Application.fetch_env!(:chess, :ecto_repos), skip: not release?()},
       {DNSCluster, query: Application.get_env(:chess, :dns_cluster_query) || :ignore},
       {Phoenix.PubSub, name: Chess.PubSub},
       ChessWeb.Presence,
@@ -25,6 +24,4 @@ defmodule Chess.Application do
     ChessWeb.Endpoint.config_change(changed, removed)
     :ok
   end
-
-  defp release?, do: System.get_env("RELEASE_NAME") != nil
 end
