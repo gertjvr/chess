@@ -269,6 +269,7 @@ function MoveList({ chess }: { chess: Chess }) {
   const list = useRef<HTMLOListElement>(null)
   useEffect(() => {
     if (list.current) list.current.scrollTop = list.current.scrollHeight
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- scroll to the newest move only when one is added
   }, [history.length])
 
   const rows = Array.from({ length: Math.ceil(history.length / 2) }, (_, i) => ({
