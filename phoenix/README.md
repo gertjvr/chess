@@ -1,18 +1,16 @@
-# Chess
+# Chess on Phoenix LiveView and Ash
 
-To start your Phoenix server:
+The same two-player chess game as the TypeScript app at the repo root, rebuilt in Elixir. See `../compare/README.md` for how the two differ.
 
-* Run `mix setup` to install and setup dependencies
-* Start Phoenix endpoint with `mix phx.server` or inside IEx with `iex -S mix phx.server`
+```sh
+mise install            # Erlang 29 and Elixir 1.20 from ../mise.toml
+mix setup               # deps, database, assets
+mix phx.server          # http://localhost:4000
+mix test
+```
 
-Now you can visit [`localhost:4000`](http://localhost:4000) from your browser.
-
-Ready to run in production? Please [check our deployment guides](https://phoenix.hexdocs.pm/deployment.html).
-
-## Learn more
-
-* Official website: https://www.phoenixframework.org/
-* Guides: https://phoenix.hexdocs.pm/overview.html
-* Docs: https://phoenix.hexdocs.pm
-* Forum: https://elixirforum.com/c/phoenix-forum
-* Source: https://github.com/phoenixframework/phoenix
+- `lib/chess/rules*` is the chess engine: legal moves, SAN, and every game-ending rule.
+- `lib/chess/games*` is the Ash domain. `Game` stores seats, moves, resignation and the rematch link, and `Match` derives the status.
+- `lib/chess/appearance*` stores each browser's colour mode and board theme.
+- `lib/chess_web/live` holds the home and game LiveViews and the Appearance menu.
+- `deploy/` deploys to the ideafix k3s node behind a Cloudflare tunnel. See `deploy/README.md`.

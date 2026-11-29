@@ -2,7 +2,6 @@ name: Phoenix
 
 on:
   push:
-    branches: [main]
     paths: [phoenix/**, mise.toml, .github/workflows/phoenix.yml]
   pull_request:
     paths: [phoenix/**, mise.toml, .github/workflows/phoenix.yml]
@@ -55,7 +54,7 @@ jobs:
           push: true
           tags: |
             ghcr.io/gertjvr/chess-phoenix:${{ github.sha }}
-            ghcr.io/gertjvr/chess-phoenix:latest
+            ${{ github.ref == 'refs/heads/main' && 'ghcr.io/gertjvr/chess-phoenix:latest' || '' }}
           labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
